@@ -1,7 +1,12 @@
 from functools import lru_cache
 from typing import List
+import warnings
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_DEV_JWT_FALLBACK = "dev-only-insecure-secret-do-not-use-in-production"
+_LOCAL_ENVS = {"development", "testing", "local"}
 
 
 class Settings(BaseSettings):
@@ -25,12 +30,34 @@ class Settings(BaseSettings):
     # Optional at startup so developers can boot FastAPI before configuring PostgreSQL/Supabase
     database_url: str = ""
 
-    # JWT configuration
-    jwt_secret_key: str = "change-me-in-local-env"
+    # JWT configuration (must be overridden with a strong secret in production)
+    jwt_secret_key: str = _DEV_JWT_FALLBACK
     jwt_algorithm: str = "HS256"
     jwt_access_token_expire_minutes: int = 60
 
     upload_dir: str = "uploads"
+
+    @model_validator(mode="after")
+    def validate_jwt_secret(self) -> "Settings":
+        env = self.app_env.strip().lower()
+        secret = self.jwt_secret_key.strip()
+        is_insecure = not secret or secret == _DEV_JWT_FALLBACK or secret == "change-me-in-local-env"
+
+        if is_insecure:
+            if env not in _LOCAL_ENVS:
+                raise ValueError(
+                    "JWT_SECRET_KEY must be set to a strong secret when "
+                    f"APP_ENV={self.app_env!r}. Generate one with: "
+                    'python -c "import secrets; print(secrets.token_urlsafe(32))"'
+                )
+            if env == "development":
+                warnings.warn(
+                    "Using insecure development-only JWT_SECRET_KEY fallback. "
+                    "Set a strong JWT_SECRET_KEY in backend/.env before deploying.",
+                    UserWarning,
+                    stacklevel=2,
+                )
+        return self
 
     @property
     def cors_origins_list(self) -> List[str]:

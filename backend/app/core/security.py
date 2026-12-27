@@ -14,7 +14,7 @@ def create_access_token(
     """Create a signed JWT access token.
 
     NOTE: Full authentication flow (password hashing, login, user lookup)
-    will be implemented in the feature/backend branch.
+    will be implemented by the backend auth module owner.
     """
     expire_delta = timedelta(
         minutes=expires_minutes or settings.jwt_access_token_expire_minutes

@@ -5,40 +5,53 @@ Welcome to the SwipeHire team! Follow this workflow so all 6 developers can coll
 ## 1. Clone the Repository
 
 ```bash
-git clone <YOUR_REPO_URL>
+git clone https://github.com/Reaper-Stryker/SwipeHire.git
 cd SwipeHire
 ```
 
-## 2. Branch Structure
+## 2. Branch Structure (Person-Based Branches)
 
-| Branch | Purpose |
-| --- | --- |
-| `main` | Stable, reviewed integration branch. **Never push directly to `main`.** |
-| `feature/frontend` | Frontend UI, layout, routing, swipe interface |
-| `feature/backend` | FastAPI endpoints, JWT auth, services |
-| `feature/database` | SQLAlchemy models, Alembic migrations, schema updates |
-| `feature/job-aggregation` | External job source ingestion & normalization |
-| `feature/ai-matching` | Resume parsing, preprocessing & ML matching engine |
-| `feature/tracker` | Swipe persistence & application tracker features |
+SwipeHire uses **person-based branches** instead of feature-based branch names:
 
-## 3. Creating a Feature Branch
-
-Always start from an up-to-date `main`:
-
-```bash
-git checkout main
-git pull origin main
-git checkout -b feature/<module-name>
+```text
+main
+├── surya
+├── member2-name
+├── member3-name
+├── member4-name
+├── member5-name
+└── member6-name
 ```
 
-For smaller tasks inside a module, you can use sub-names like:
-- `feature/frontend-discover-page`
-- `feature/backend-jwt-auth`
-- `feature/ai-resume-parser`
-- `fix/backend-cors-config`
-- `docs/update-api-contracts`
+- **`main`** is the primary, protected integration branch. **Never push directly to `main`.**
+- Each developer creates and works primarily on their own personal branch named after them (e.g., `surya`, `ananya`, `rohan`).
 
-## 4. Commit Message Conventions
+## 3. Creating Your Personal Branch
+
+Always start from the latest `main`:
+
+```bash
+git clone https://github.com/Reaper-Stryker/SwipeHire.git
+cd SwipeHire
+
+git switch main
+git pull origin main
+
+git switch -c your-name
+git push -u origin your-name
+```
+
+## 4. Synchronizing Your Branch with `main`
+
+Pull updates from `main` regularly to avoid large merge conflicts:
+
+```bash
+git switch your-name
+git fetch origin
+git merge origin/main
+```
+
+## 5. Commit Message Conventions
 
 Use clear, concise **Conventional Commits**:
 
@@ -47,31 +60,34 @@ Use clear, concise **Conventional Commits**:
 ```
 
 Examples:
-- `feat(frontend): add swipe card layout placeholder`
+- `feat(frontend): add swipe card layout`
 - `feat(backend): implement register endpoint`
 - `feat(db): add initial alembic migration`
 - `feat(ai): add pdf text extraction helper`
 - `fix(api): handle missing database url gracefully`
-- `docs(contracts): add swipe response payload`
+- `docs(contracts): update swipe response payload`
 
-## 5. Creating a Pull Request (PR)
+## 6. Submitting a Pull Request (PR)
 
 1. Verify your changes locally:
-   - Frontend: `npm run build` (no errors)
-   - Backend: `uvicorn app.main:app --reload` starts cleanly and `/api/v1/health` works
-2. Push your branch:
+   - Backend: `pytest -v` (inside `backend/` with venv active)
+   - Frontend: `npm test` and `npm run build` (inside `frontend/`)
+2. Push your personal branch:
    ```bash
-   git push -u origin feature/<module-name>
+   git push origin your-name
    ```
-3. Open a Pull Request targeting `main` on GitHub.
+3. Open a Pull Request targeting **`main`** on GitHub.
 4. Include:
    - What changed and why
    - How to test it
    - Any changes to `.env.example`, `docs/api_contracts.md`, or `docs/database_schema.md`
-5. Request at least **1 team member** to review before merging.
+5. Ensure GitHub Actions CI passes and at least **1 team member** reviews before merging.
 
-## 6. Rules to Remember
+## 7. Team Rules
 
-- Never commit `.env` files, API keys, passwords, tokens, or uploaded PDF resumes.
-- Don't modify another developer's module unnecessarily—coordinate in the team chat or PR first.
-- Keep PRs small and focused.
+- **No direct pushes to `main`.**
+- Every member works primarily on their own personal branch.
+- Pull Requests must be reviewed and tests/CI must pass before merging.
+- Shared database schema and API contract changes must be communicated and agreed upon before merging.
+- Avoid editing another member's module unnecessarily.
+- Never commit `.env` files, API keys, passwords, JWT secrets, or uploaded PDF resumes.

@@ -3,7 +3,7 @@ import { createContext, useContext, useState } from 'react';
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
-  // Placeholder auth state — replace with real JWT auth during feature/backend + feature/frontend work
+  // Placeholder auth state — replace with real JWT auth once backend auth endpoints are ready
   const [user, setUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 

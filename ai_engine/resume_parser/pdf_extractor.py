@@ -11,5 +11,5 @@ def extract_text_from_pdf(file_path: str) -> str:
         Extracted plain text content.
     """
     raise NotImplementedError(
-        "Implement PDF extraction with PyMuPDF (fitz) on feature/ai-matching."
+        "Implement PDF extraction with PyMuPDF (fitz) in ai_engine/resume_parser."
     )

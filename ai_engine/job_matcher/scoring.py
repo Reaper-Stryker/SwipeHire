@@ -10,5 +10,5 @@ def calculate_compatibility_score(
 ) -> Tuple[float, List[str], List[str]]:
     """Placeholder returning (score, matched_skills, missing_skills)."""
     raise NotImplementedError(
-        "Implement weighted compatibility score formula on feature/ai-matching."
+        "Implement weighted compatibility score formula in ai_engine/job_matcher."
     )

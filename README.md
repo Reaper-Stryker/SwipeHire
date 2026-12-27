@@ -250,7 +250,7 @@ See [docs/database_schema.md](docs/database_schema.md) for the entity model and 
   npm run build
   ```
 
-GitHub Actions workflows in `.github/workflows/` run frontend build/test and backend import/pytest checks automatically on pushes and PRs to `main` and `feature/**`.
+GitHub Actions workflows in `.github/workflows/` run frontend build/test and backend import/pytest checks automatically on pushes to all branches and PRs targeting `main`.
 
 ## 11. Running the Complete Project
 
@@ -279,14 +279,16 @@ Open two terminals from the repository root:
 
 ## 13. Team Responsibilities (6 Developers)
 
-| Member | Primary Area | Branch | Main Directories |
+Each developer works on their own **person-based branch** (see [docs/contribution_guide.md](docs/contribution_guide.md)).
+
+| Member | Primary Area | Personal Branch | Main Directories |
 | --- | --- | --- | --- |
-| **Developer 1** | Frontend UI, layout, routing & swipe experience | `feature/frontend` | `frontend/` |
-| **Developer 2** | Core Backend API, Auth (JWT) & user endpoints | `feature/backend` | `backend/app/api/`, `backend/app/core/`, `backend/app/services/` |
-| **Developer 3** | Database schema, SQLAlchemy models & Alembic migrations | `feature/database` | `backend/app/models/`, `backend/app/database/`, `backend/migrations/` |
-| **Developer 4** | Job aggregation pipelines & permitted source integrations | `feature/job-aggregation` | `backend/app/services/`, `backend/app/repositories/`, `scripts/` |
-| **Developer 5** | AI/ML resume parsing, NLP preprocessing & job matching | `feature/ai-matching` | `ai_engine/` |
-| **Developer 6** | Application tracker, swipe persistence & dashboard stats | `feature/tracker` | `frontend/src/pages/tracker/`, `backend/app/api/v1/endpoints/applications.py`, `backend/app/api/v1/endpoints/swipes.py` |
+| **Developer 1** | Frontend UI, layout, routing & swipe experience | `<member-name>` (e.g. `surya`) | `frontend/` |
+| **Developer 2** | Core Backend API, Auth (JWT) & user endpoints | `<member-name>` | `backend/app/api/`, `backend/app/core/`, `backend/app/services/` |
+| **Developer 3** | Database schema, SQLAlchemy models & Alembic migrations | `<member-name>` | `backend/app/models/`, `backend/app/database/`, `backend/migrations/` |
+| **Developer 4** | Job aggregation pipelines & permitted source integrations | `<member-name>` | `backend/app/services/`, `backend/app/repositories/`, `scripts/` |
+| **Developer 5** | AI/ML resume parsing, NLP preprocessing & job matching | `<member-name>` | `ai_engine/` |
+| **Developer 6** | Application tracker, swipe persistence & dashboard stats | `<member-name>` | `frontend/src/pages/tracker/`, `backend/app/api/v1/endpoints/applications.py`, `backend/app/api/v1/endpoints/swipes.py` |
 
 ## 14. Team Contribution Guidelines
 

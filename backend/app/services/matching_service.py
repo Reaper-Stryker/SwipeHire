@@ -26,7 +26,7 @@ class MatchingService:
     """Placeholder orchestrator for resume-to-job matching.
 
     Inject a concrete ``MatchingEngineProtocol`` implementation once
-    ``feature/ai-matching`` completes the ``ai_engine/job_matcher`` pipeline.
+    the AI/ML developer completes the ``ai_engine/job_matcher`` pipeline.
     """
 
     def __init__(self, engine: Optional[MatchingEngineProtocol] = None) -> None:
@@ -49,7 +49,7 @@ class MatchingService:
         if self._engine is None:
             raise NotImplementedError(
                 "No AI matching engine is attached yet. Implement and wire "
-                "ai_engine.job_matcher on branch feature/ai-matching."
+                "ai_engine.job_matcher before calling get_recommendations()."
             )
 
         results: List[MatchResult] = self._engine.rank_jobs(

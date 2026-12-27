@@ -146,4 +146,14 @@ The skeleton backend starts without a database connection so everyone can develo
 
 ## 8. AI/ML Environment (Optional for Non-AI Devs)
 
-See [../ai_engine/README.md](../ai_engine/README.md) for instructions on installing AI/ML packages (`scikit-learn`, `spacy`, `pymupdf`) separately when you work on `feature/ai-matching`.
+See [../ai_engine/README.md](../ai_engine/README.md) for instructions on installing AI/ML packages (`scikit-learn`, `spacy`, `pymupdf`) separately when working on the AI engine.
+
+## 9. Common Troubleshooting
+
+| Issue | Fix |
+| --- | --- |
+| `DATABASE_URL` password contains `@`, `#`, `:`, `/`, or `?` | URL-encode special characters in the password (e.g., `@` → `%40`). Alembic `env.py` already escapes `%` for ConfigParser. |
+| `JWT_SECRET_KEY must be set to a strong secret` | In non-local environments, generate one with `python -c "import secrets; print(secrets.token_urlsafe(32))"` and set it in `.env` or deployment env vars. |
+| `ModuleNotFoundError: No module named 'app'` | Run `pytest` inside `backend/` with `venv` activated (`backend/pyproject.toml` configures `pythonpath`). |
+| `docker compose` command not found | Install Docker Desktop, or point `DATABASE_URL` in `backend/.env` to a local PostgreSQL or Supabase instance. |
+| `spacy` / `PyMuPDF` fails to install on Python 3.15+ | Use Python `3.11` or `3.12` inside `ai_engine/venv` for prebuilt wheels. |

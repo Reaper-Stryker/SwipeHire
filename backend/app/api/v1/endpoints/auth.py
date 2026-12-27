@@ -9,7 +9,7 @@ router = APIRouter()
 @router.post("/register", summary="Register a new user (placeholder)")
 def register(payload: RegisterRequest):
     return error_response(
-        message="Register endpoint is not implemented yet (feature/backend).",
+        message="Register endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )
@@ -18,7 +18,7 @@ def register(payload: RegisterRequest):
 @router.post("/login", summary="Authenticate user & issue JWT (placeholder)")
 def login(payload: LoginRequest):
     return error_response(
-        message="Login endpoint is not implemented yet (feature/backend).",
+        message="Login endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )

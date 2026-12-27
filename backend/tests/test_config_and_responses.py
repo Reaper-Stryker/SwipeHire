@@ -25,6 +25,18 @@ def test_settings_cors_and_db_flag():
     assert s.is_database_configured is False
 
 
+def test_settings_rejects_insecure_jwt_in_production():
+    with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+        Settings(app_env="production", jwt_secret_key="")
+    with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+        Settings(app_env="production")
+    prod = Settings(
+        app_env="production",
+        jwt_secret_key="a-very-strong-random-production-secret-value-12345",
+    )
+    assert prod.app_env == "production"
+
+
 def test_normalize_database_url():
     assert (
         normalize_database_url("postgres://u:p@host:5432/db")

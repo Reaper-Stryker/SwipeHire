@@ -8,7 +8,7 @@ router = APIRouter()
 @router.get("", summary="List tracked job applications (placeholder)")
 def list_applications():
     return error_response(
-        message="Applications endpoint is not implemented yet (feature/tracker).",
+        message="Applications endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )

@@ -13,21 +13,21 @@ const quickModules = [
     description: 'Tinder-style swipe deck for AI-matched jobs and internships.',
     to: ROUTES.DISCOVER,
     icon: Flame,
-    branch: 'feature/frontend',
+    branch: 'frontend/',
   },
   {
     title: 'Profile & Resume',
     description: 'Upload your PDF resume and manage target skills & preferences.',
     to: ROUTES.PROFILE,
     icon: FileText,
-    branch: 'feature/ai-matching',
+    branch: 'ai_engine/',
   },
   {
     title: 'Application Tracker',
     description: 'Track saved, applied, interviewing, and rejected opportunities.',
     to: ROUTES.TRACKER,
     icon: KanbanSquare,
-    branch: 'feature/tracker',
+    branch: 'tracker module',
   },
 ];
 
