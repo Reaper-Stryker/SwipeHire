@@ -87,20 +87,43 @@ Then set `DATABASE_URL` in `backend/.env`:
 DATABASE_URL=postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire
 ```
 
-To generate the initial migration (once, on a live DB) and apply migrations:
+To apply the committed initial migration (`76e7130dadc5`) and verify schema consistency during normal development or against a shared database:
 
 ```powershell
 # Windows PowerShell
 cd backend
 .\venv\Scripts\Activate.ps1
-alembic revision --autogenerate -m "initial schema"
+$env:DATABASE_URL = "postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
 alembic upgrade head
+alembic check
 ```
 
 ```bash
 # macOS / Linux
 cd backend
 source venv/bin/activate
+export DATABASE_URL="postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
+alembic upgrade head
+alembic check
+```
+
+> **Note:** Initial migration `76e7130dadc5_initial_schema.py` is already committed and verified against SQLite (`upgrade head`, `check`, `downgrade base`, and re-`upgrade head`). Every team member should apply it with `alembic upgrade head` rather than regenerating the initial migration.
+
+### Destructive migration round-trip testing — disposable databases only
+
+> **WARNING:** Never run `alembic downgrade base` against a shared, staging, or production database (including a shared Supabase database). It drops all application tables and will permanently destroy data.
+
+Only when testing against a **fresh, disposable local database**:
+
+```powershell
+# Windows PowerShell (disposable local DB only)
+alembic downgrade base
+alembic upgrade head
+```
+
+```bash
+# macOS / Linux (disposable local DB only)
+alembic downgrade base
 alembic upgrade head
 ```
 
