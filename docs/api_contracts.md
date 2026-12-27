@@ -4,7 +4,7 @@ Base URL (local development): `http://localhost:8000/api/v1`
 
 Interactive OpenAPI/Swagger UI: `http://localhost:8000/docs`
 
-> **Status:** `POST /auth/register`, `POST /auth/login`, `GET /users/me`, and `PUT /users/me` are implemented with bcrypt password hashing and Bearer JWT authentication. `resume/upload`, `matching/recommendations`, `swipes`, and `applications` enforce JWT authentication and return `501 Not Implemented` until their milestones are built.
+> **Status:** Auth (`POST /auth/register`, `POST /auth/login`), Profile (`GET /users/me`, `PUT /users/me`), and Resume (`POST /resume/upload`, `GET /resume/me`, `GET /resume/me/parsed`, `DELETE /resume/me`) are implemented. `matching/recommendations`, `swipes`, and `applications` enforce JWT authentication and return `501 Not Implemented` until their milestones are built.
 >
 > **Important:** Shared payload structures, HTTP methods, and URL paths must be agreed upon by affected team members before modifying them in a Pull Request.
 

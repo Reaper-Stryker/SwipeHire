@@ -41,13 +41,15 @@ Extended career preferences and skills used for matching. One-to-one with `users
 - `created_at` / `updated_at` (DateTime TZ)
 
 ### 3. `resumes` (`Resume`)
-Tracks uploaded resumes and parsed output from `ai_engine`. Never commit actual PDF files to Git; store file references/paths securely.
+Tracks uploaded resumes and parsed output from `ai_engine`. Never commit actual PDF files to Git; store file references/paths securely outside public static directories.
 - `id` (UUID, PK)
 - `user_id` (UUID, FK → `users.id`, cascade delete)
-- `file_name` (String, not null)
-- `storage_path` (String, not null)
+- `file_name` (String, not null — sanitized display filename only)
+- `storage_path` (String, not null — server-generated UUID path inside `UPLOAD_DIR`)
+- `file_size_bytes` (Integer, nullable)
 - `extracted_text` (Text, nullable)
 - `parsed_skills` (JSON, default `[]`)
+- `parsed_data` (JSON, default `{}` — structured auto-extracted fields: skills, education, work_experience, internships, job_titles, years_of_experience)
 - `is_primary` (Boolean, default `true`)
 - `uploaded_at` (DateTime TZ)
 
