@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     jwt_access_token_expire_minutes: int = 60
 
     upload_dir: str = "uploads"
+    max_resume_size_mb: int = 5
+
+    @property
+    def max_resume_size_bytes(self) -> int:
+        return self.max_resume_size_mb * 1024 * 1024
 
     @model_validator(mode="after")
     def validate_jwt_secret(self) -> "Settings":

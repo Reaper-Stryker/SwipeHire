@@ -263,5 +263,5 @@ def test_protected_placeholder_endpoints_enforce_auth(auth_client):
             headers=headers,
             files={"file": ("resume.pdf", b"%PDF-1.4", "application/pdf")},
         ).status_code
-        == 501
+        == 422
     )

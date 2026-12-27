@@ -2,7 +2,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, JSON, String, Text, Uuid
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, JSON, String, Text, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
@@ -90,8 +90,10 @@ class Resume(Base):
     )
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     storage_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    file_size_bytes: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     extracted_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     parsed_skills: Mapped[list] = mapped_column(JSON, default=list, nullable=False)
+    parsed_data: Mapped[dict] = mapped_column(JSON, default=dict, nullable=False)
     is_primary: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     uploaded_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utc_now, nullable=False
