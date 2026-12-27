@@ -37,6 +37,10 @@ class JobSource(Base):
     last_synced_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    last_sync_status: Mapped[Optional[str]] = mapped_column(
+        String(32), nullable=True
+    )  # success | partial | failed
+    last_sync_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utc_now, nullable=False
     )
@@ -72,6 +76,12 @@ class Job(Base):
     company: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
     location: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     job_type: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    experience_level: Mapped[Optional[str]] = mapped_column(
+        String(64), nullable=True, index=True
+    )  # internship | entry_level | junior | mid | senior
+    work_mode: Mapped[Optional[str]] = mapped_column(
+        String(32), nullable=True, index=True
+    )  # remote | hybrid | onsite
     is_remote: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     salary_range: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
     description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)

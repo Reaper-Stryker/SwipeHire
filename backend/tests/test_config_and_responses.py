@@ -128,12 +128,12 @@ def test_validation_error_envelope():
 
 
 def test_placeholder_and_protected_endpoints():
-    # Public placeholder route still returns 501
-    assert client.get("/api/v1/jobs").status_code == 501
     # User-specific routes require Bearer JWT authentication
     assert client.get("/api/v1/users/me").status_code == 401
     assert client.get("/api/v1/matching/recommendations").status_code == 401
     assert client.get("/api/v1/applications").status_code == 401
+    # Admin-only import endpoint rejects unauthenticated callers
+    assert client.post("/api/v1/jobs/import", json={}).status_code == 401
 
 
 class _FakeMatcher:
