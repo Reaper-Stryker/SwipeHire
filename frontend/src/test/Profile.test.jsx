@@ -149,7 +149,7 @@ describe('ProfilePage', () => {
       await screen.findByText('Resume uploaded and parsed successfully.')
     ).toBeInTheDocument();
     expect(screen.getByText('alex_resume.pdf')).toBeInTheDocument();
-    expect(screen.getByText('Auto-Extracted')).toBeInTheDocument();
+    expect(screen.getByText('Rule-Based')).toBeInTheDocument();
     expect(screen.getByText('FastAPI')).toBeInTheDocument();
     expect(screen.getByText('B.Tech')).toBeInTheDocument();
     expect(screen.getByText('2 years')).toBeInTheDocument();

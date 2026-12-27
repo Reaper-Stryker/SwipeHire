@@ -116,7 +116,8 @@ def test_upload_and_parse_resume_success(resume_client):
     body = res.json()
     assert body["success"] is True
     data = body["data"]
-    assert data["is_ai_extracted"] is True
+    assert data["is_ai_extracted"] is False
+    assert data["extraction_method"] == "rule_based"
     assert data["file_name"] == "malicious_resume.pdf"
     assert data["file_size_bytes"] == len(pdf)
 
@@ -142,7 +143,8 @@ def test_upload_and_parse_resume_success(resume_client):
 
     parsed_res = client.get("/api/v1/resume/me/parsed", headers=headers)
     assert parsed_res.status_code == 200
-    assert parsed_res.json()["data"]["is_ai_extracted"] is True
+    assert parsed_res.json()["data"]["is_ai_extracted"] is False
+    assert parsed_res.json()["data"]["extraction_method"] == "rule_based"
     assert "FastAPI" in parsed_res.json()["data"]["extracted_text"]
 
 

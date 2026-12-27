@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Briefcase,
   Building2,
@@ -48,12 +48,17 @@ export default function DiscoverPage() {
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
 
+  const jobsRequestIdRef = useRef(0);
+  const jobsAbortControllerRef = useRef(null);
+
   useEffect(() => {
+    const controller = new AbortController();
     let active = true;
+
     jobsService
-      .getFilters()
+      .getFilters({ signal: controller.signal })
       .then((res) => {
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         const data = res.data?.data;
         if (data) {
           setFilterOptions({
@@ -68,12 +73,26 @@ export default function DiscoverPage() {
       .catch(() => {
         // Non-blocking: job list request will surface connectivity errors
       });
+
     return () => {
       active = false;
+      controller.abort();
     };
   }, []);
 
+  const isRequestCanceled = (err) =>
+    err?.name === 'AbortError' ||
+    err?.name === 'CanceledError' ||
+    err?.code === 'ERR_CANCELED';
+
   const fetchJobs = useCallback(async () => {
+    if (jobsAbortControllerRef.current) {
+      jobsAbortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    jobsAbortControllerRef.current = controller;
+    const requestId = ++jobsRequestIdRef.current;
+
     setIsLoading(true);
     setError('');
     try {
@@ -89,24 +108,41 @@ export default function DiscoverPage() {
       if (experienceLevel) params.experience_level = experienceLevel;
       if (skill) params.skill = skill;
 
-      const res = await jobsService.list(params);
+      const res = await jobsService.list(params, { signal: controller.signal });
+      if (controller.signal.aborted || requestId !== jobsRequestIdRef.current) {
+        return;
+      }
       const data = res.data?.data;
       setJobs(data?.items || []);
       setTotal(data?.total ?? 0);
       setTotalPages(data?.total_pages ?? 1);
     } catch (err) {
+      if (
+        controller.signal.aborted ||
+        requestId !== jobsRequestIdRef.current ||
+        isRequestCanceled(err)
+      ) {
+        return;
+      }
       setError(
         err.response?.data?.message ||
           'Unable to load jobs right now. Please try again.'
       );
       setJobs([]);
     } finally {
-      setIsLoading(false);
+      if (requestId === jobsRequestIdRef.current && !controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, [search, location, jobType, workMode, experienceLevel, skill, sort, page]);
 
   useEffect(() => {
     fetchJobs();
+    return () => {
+      if (jobsAbortControllerRef.current) {
+        jobsAbortControllerRef.current.abort();
+      }
+    };
   }, [fetchJobs]);
 
   const handleSearchSubmit = (e) => {

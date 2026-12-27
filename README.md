@@ -243,6 +243,16 @@ See [docs/database_schema.md](docs/database_schema.md) for the entity model and 
   # macOS / Linux
   cd backend && source venv/bin/activate && pytest -v
   ```
+- **Promote an administrator (CLI, idempotent):**
+  ```powershell
+  cd backend; .\venv\Scripts\python.exe -m app.cli promote-admin user@example.com
+  ```
+- **PostgreSQL integration tests (opt-in, disposable DB only):**
+  ```powershell
+  cd backend
+  $env:TEST_DATABASE_URL = "postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
+  .\venv\Scripts\pytest.exe tests/test_postgres_integration.py -v
+  ```
 - **Frontend tests & build:**
   ```bash
   cd frontend

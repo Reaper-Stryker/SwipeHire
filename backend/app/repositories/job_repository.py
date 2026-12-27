@@ -3,7 +3,7 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 import uuid
 
-from sqlalchemy import asc, desc, func, or_, select
+from sqlalchemy import String, asc, cast, desc, exists, func, literal_column, or_, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.job import Job, JobSource
@@ -17,7 +17,41 @@ def _active_clause():
     )
 
 
-def serialize_job_source(source: JobSource) -> Dict[str, Any]:
+def _escape_like(value: str) -> str:
+    return value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _build_skill_filter(db: Session, skill: str):
+    """Build a DB-level case-insensitive JSON skill array filter.
+
+    Uses native JSON array expansion on PostgreSQL and SQLite so filtering,
+    counting, and pagination stay inside the database without loading all rows.
+    """
+    pattern = f"%{_escape_like(skill.strip().lower())}%"
+    dialect_name = db.bind.dialect.name if db.bind is not None else ""
+
+    if dialect_name == "postgresql":
+        elem_tbl = func.json_array_elements_text(Job.required_skills).alias("skill_elem")
+        return exists(
+            select(1)
+            .select_from(elem_tbl)
+            .where(func.lower(literal_column("skill_elem.value")).like(pattern, escape="\\"))
+        )
+
+    if dialect_name == "sqlite":
+        elem_tbl = func.json_each(Job.required_skills).alias("skill_elem")
+        return exists(
+            select(1)
+            .select_from(elem_tbl)
+            .where(func.lower(literal_column("skill_elem.value")).like(pattern, escape="\\"))
+        )
+
+    # Portable fallback for any other SQL dialect
+    return func.lower(cast(Job.required_skills, String)).like(pattern, escape="\\")
+
+
+def serialize_job_source_public(source: JobSource) -> Dict[str, Any]:
+    """Public source metadata without raw internal sync errors."""
     return {
         "id": str(source.id),
         "name": source.name,
@@ -27,6 +61,13 @@ def serialize_job_source(source: JobSource) -> Dict[str, Any]:
         "is_active": source.is_active,
         "last_synced_at": source.last_synced_at.isoformat() if source.last_synced_at else None,
         "last_sync_status": source.last_sync_status,
+    }
+
+
+def serialize_job_source_admin(source: JobSource) -> Dict[str, Any]:
+    """Admin-only source diagnostics including internal sync error details."""
+    return {
+        **serialize_job_source_public(source),
         "last_sync_error": source.last_sync_error,
     }
 
@@ -73,71 +114,70 @@ def list_jobs(
     page: int = 1,
     limit: int = 12,
 ) -> Tuple[List[Job], int, int]:
-    stmt = select(Job).options(selectinload(Job.source))
+    conditions = []
 
     if active_only:
-        for clause in _active_clause():
-            stmt = stmt.where(clause)
+        conditions.extend(_active_clause())
 
-    if search:
-        pattern = f"%{search.strip().lower()}%"
-        stmt = stmt.where(
+    if search and search.strip():
+        pattern = f"%{_escape_like(search.strip().lower())}%"
+        conditions.append(
             or_(
-                func.lower(Job.title).like(pattern),
-                func.lower(Job.company).like(pattern),
-                func.lower(func.coalesce(Job.description, "")).like(pattern),
+                func.lower(Job.title).like(pattern, escape="\\"),
+                func.lower(Job.company).like(pattern, escape="\\"),
+                func.lower(func.coalesce(Job.description, "")).like(pattern, escape="\\"),
             )
         )
 
-    if location:
-        loc_pattern = f"%{location.strip().lower()}%"
-        stmt = stmt.where(func.lower(func.coalesce(Job.location, "")).like(loc_pattern))
+    if location and location.strip():
+        loc_pattern = f"%{_escape_like(location.strip().lower())}%"
+        conditions.append(
+            func.lower(func.coalesce(Job.location, "")).like(loc_pattern, escape="\\")
+        )
 
-    if job_type:
-        stmt = stmt.where(func.lower(Job.job_type) == job_type.strip().lower())
+    if job_type and job_type.strip():
+        conditions.append(func.lower(Job.job_type) == job_type.strip().lower())
 
-    if work_mode:
-        stmt = stmt.where(func.lower(Job.work_mode) == work_mode.strip().lower())
+    if work_mode and work_mode.strip():
+        conditions.append(func.lower(Job.work_mode) == work_mode.strip().lower())
 
-    if experience_level:
-        stmt = stmt.where(
+    if experience_level and experience_level.strip():
+        conditions.append(
             func.lower(Job.experience_level) == experience_level.strip().lower()
         )
 
-    if sort == "oldest":
-        stmt = stmt.order_by(asc(Job.posted_at), asc(Job.created_at))
-    elif sort == "title":
-        stmt = stmt.order_by(asc(func.lower(Job.title)))
-    elif sort == "company":
-        stmt = stmt.order_by(asc(func.lower(Job.company)))
-    else:
-        stmt = stmt.order_by(desc(Job.posted_at), desc(Job.created_at))
+    if skill and skill.strip():
+        conditions.append(_build_skill_filter(db, skill))
 
-    # Execute skill filter portably across SQLite and PostgreSQL JSON columns
-    rows = db.execute(stmt).scalars().all()
-    if skill:
-        target = skill.strip().lower()
-        rows = [
-            job
-            for job in rows
-            if any(target in str(s).lower() for s in (job.required_skills or []))
-        ]
-
-    total = len(rows)
+    count_stmt = select(func.count(Job.id))
+    if conditions:
+        count_stmt = count_stmt.where(*conditions)
+    total = int(db.execute(count_stmt).scalar_one())
     total_pages = max(1, math.ceil(total / limit)) if total > 0 else 1
+
+    stmt = select(Job).options(selectinload(Job.source))
+    if conditions:
+        stmt = stmt.where(*conditions)
+
+    if sort == "oldest":
+        stmt = stmt.order_by(asc(Job.posted_at), asc(Job.created_at), asc(Job.id))
+    elif sort == "title":
+        stmt = stmt.order_by(asc(func.lower(Job.title)), asc(Job.id))
+    elif sort == "company":
+        stmt = stmt.order_by(asc(func.lower(Job.company)), asc(Job.id))
+    else:
+        stmt = stmt.order_by(desc(Job.posted_at), desc(Job.created_at), desc(Job.id))
+
     offset = (page - 1) * limit
-    page_items = rows[offset : offset + limit]
+    stmt = stmt.offset(offset).limit(limit)
+    page_items = list(db.execute(stmt).scalars().all())
     return page_items, total, total_pages
 
 
 def get_job_by_id(
     db: Session, job_id: uuid.UUID, *, active_only: bool = True
 ) -> Optional[Job]:
-    stmt = (
-        select(Job)
-        .options(selectinload(Job.source))
-        .where(Job.id == job_id)
-    )
+    stmt = select(Job).options(selectinload(Job.source)).where(Job.id == job_id)
     if active_only:
         for clause in _active_clause():
             stmt = stmt.where(clause)
@@ -145,20 +185,27 @@ def get_job_by_id(
 
 
 def get_filter_options(db: Session) -> Dict[str, List[str]]:
-    stmt = select(Job).options(selectinload(Job.source))
+    stmt = select(
+        Job.location,
+        Job.job_type,
+        Job.work_mode,
+        Job.experience_level,
+        Job.source_name,
+        Job.required_skills,
+    )
     for clause in _active_clause():
         stmt = stmt.where(clause)
-    jobs = db.execute(stmt).scalars().all()
+    rows = db.execute(stmt).all()
 
-    locations = sorted({j.location for j in jobs if j.location}, key=str.lower)
-    job_types = sorted({j.job_type for j in jobs if j.job_type}, key=str.lower)
-    work_modes = sorted({j.work_mode for j in jobs if j.work_mode}, key=str.lower)
+    locations = sorted({r.location for r in rows if r.location}, key=str.lower)
+    job_types = sorted({r.job_type for r in rows if r.job_type}, key=str.lower)
+    work_modes = sorted({r.work_mode for r in rows if r.work_mode}, key=str.lower)
     experience_levels = sorted(
-        {j.experience_level for j in jobs if j.experience_level}, key=str.lower
+        {r.experience_level for r in rows if r.experience_level}, key=str.lower
     )
-    sources = sorted({j.source_name for j in jobs if j.source_name}, key=str.lower)
+    sources = sorted({r.source_name for r in rows if r.source_name}, key=str.lower)
     skills = sorted(
-        {str(s).strip() for j in jobs for s in (j.required_skills or []) if str(s).strip()},
+        {str(s).strip() for r in rows for s in (r.required_skills or []) if str(s).strip()},
         key=str.lower,
     )
 

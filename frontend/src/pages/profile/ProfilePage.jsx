@@ -194,7 +194,8 @@ export default function ProfilePage() {
         id: data?.id,
         file_name: data?.file_name,
         uploaded_at: data?.uploaded_at,
-        is_ai_extracted: true,
+        extraction_method: data?.extraction_method || 'rule_based',
+        is_ai_extracted: Boolean(data?.is_ai_extracted),
         parsed_data: data?.parsed_data || {},
       });
       setUploadProgress(100);
@@ -537,12 +538,12 @@ export default function ProfilePage() {
                   <Sparkles className="h-4 w-4 text-indigo-400" />
                   Extracted Resume Data
                 </h2>
-                <Badge variant="indigo">Auto-Extracted</Badge>
+                <Badge variant="indigo">Rule-Based</Badge>
               </div>
 
               <p className="mb-4 text-xs text-slate-400">
-                Automatically parsed from your PDF. Review carefully—rule-based
-                extraction may miss or approximate details.
+                Extracted from your text-based PDF using PyMuPDF and rule-based
+                pattern matching (no OCR or AI model). Please review carefully.
               </p>
 
               <div className="space-y-4 text-xs">

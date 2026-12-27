@@ -61,12 +61,27 @@ def get_job_filters(db: Session = Depends(get_db)):
     )
 
 
-@router.get("/sources", summary="List configured job sources and sync status")
+@router.get("/sources", summary="List configured job sources and public sync status")
 def get_job_sources(db: Session = Depends(get_db)):
     sources = job_repository.list_sources(db)
     return success_response(
         message="Job sources retrieved successfully",
-        data=[job_repository.serialize_job_source(source) for source in sources],
+        data=[job_repository.serialize_job_source_public(source) for source in sources],
+    )
+
+
+@router.get(
+    "/sources/diagnostics",
+    summary="List job sources including internal sync errors (admin only)",
+)
+def get_job_source_diagnostics(
+    admin_user: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    sources = job_repository.list_sources(db)
+    return success_response(
+        message="Job source diagnostics retrieved successfully",
+        data=[job_repository.serialize_job_source_admin(source) for source in sources],
     )
 
 

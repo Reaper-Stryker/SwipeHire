@@ -76,10 +76,10 @@ export const resumeService = {
 };
 
 export const jobsService = {
-  list: (params) => api.get('/jobs', { params }),
-  getById: (jobId) => api.get(`/jobs/${jobId}`),
-  getFilters: () => api.get('/jobs/filters'),
-  getSources: () => api.get('/jobs/sources'),
+  list: (params, config = {}) => api.get('/jobs', { params, ...config }),
+  getById: (jobId, config = {}) => api.get(`/jobs/${jobId}`, config),
+  getFilters: (config = {}) => api.get('/jobs/filters', config),
+  getSources: (config = {}) => api.get('/jobs/sources', config),
 };
 
 export default api;

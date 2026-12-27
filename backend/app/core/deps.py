@@ -2,8 +2,9 @@ import uuid
 from typing import Optional
 
 import jwt
-from fastapi import Depends, HTTPException, Request, status
+from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
 from app.core.security import decode_access_token
 from app.database.session import get_db
@@ -21,16 +22,10 @@ def _unauthorized(detail: str) -> HTTPException:
     )
 
 
-def get_current_user(
-    request: Request,
+def get_token_user_id(
     credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer_scheme),
-) -> User:
-    """Validate Bearer JWT token and return the active authenticated ``User``.
-
-    Validates the Authorization header and JWT signature/expiry *before*
-    requesting a database session so missing/invalid tokens always return 401
-    even when the database is not configured.
-    """
+) -> uuid.UUID:
+    """Validate Authorization Bearer header and JWT claims before DB access."""
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _unauthorized("Authentication credentials were not provided.")
 
@@ -43,21 +38,17 @@ def get_current_user(
 
     subject = payload.get("sub")
     try:
-        user_id = uuid.UUID(str(subject))
+        return uuid.UUID(str(subject))
     except (TypeError, ValueError):
         raise _unauthorized("Invalid access token subject.")
 
-    db_override = request.app.dependency_overrides.get(get_db)
-    db_gen = db_override() if db_override is not None else get_db()
-    db = next(db_gen)
-    try:
-        user = user_repository.get_by_id(db, user_id)
-    finally:
-        try:
-            next(db_gen)
-        except StopIteration:
-            pass
 
+def get_current_user(
+    user_id: uuid.UUID = Depends(get_token_user_id),
+    db: Session = Depends(get_db),
+) -> User:
+    """Return the active authenticated ``User`` using standard FastAPI DI."""
+    user = user_repository.get_by_id(db, user_id)
     if user is None:
         raise _unauthorized("User not found for this token.")
 
