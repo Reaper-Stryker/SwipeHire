@@ -62,6 +62,8 @@ Registry of permitted external job/internship data sources.
 - `attribution_text` (String, nullable — required display attribution when mandated by the source)
 - `is_active` (Boolean, default `true`)
 - `last_synced_at` (DateTime TZ, nullable)
+- `last_sync_status` (String, nullable — `success`, `partial`, `failed`)
+- `last_sync_error` (Text, nullable)
 - `created_at` (DateTime TZ)
 
 ### 5. `jobs` (`Job`)
@@ -75,6 +77,8 @@ Normalized job and internship listings aggregated from `job_sources`.
 - `company` (String, not null, indexed)
 - `location` (String, nullable)
 - `job_type` (String, nullable — e.g., `internship`, `full_time`, `part_time`, `contract`)
+- `experience_level` (String, nullable, indexed — e.g., `internship`, `entry_level`, `junior`, `mid`, `senior`)
+- `work_mode` (String, nullable, indexed — `remote`, `hybrid`, `onsite`)
 - `is_remote` (Boolean, default `false`)
 - `salary_range` (String, nullable)
 - `description` (Text, nullable)

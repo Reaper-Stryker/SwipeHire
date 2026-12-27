@@ -75,4 +75,11 @@ export const resumeService = {
   deleteMe: () => api.delete('/resume/me'),
 };
 
+export const jobsService = {
+  list: (params) => api.get('/jobs', { params }),
+  getById: (jobId) => api.get(`/jobs/${jobId}`),
+  getFilters: () => api.get('/jobs/filters'),
+  getSources: () => api.get('/jobs/sources'),
+};
+
 export default api;

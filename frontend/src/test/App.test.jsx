@@ -41,6 +41,16 @@ vi.mock('../services/api', () => ({
     upload: vi.fn(),
     deleteMe: vi.fn(),
   },
+  jobsService: {
+    list: vi.fn(() =>
+      Promise.resolve({
+        data: { data: { items: [], page: 1, limit: 9, total: 0, total_pages: 1 } },
+      })
+    ),
+    getFilters: vi.fn(() => Promise.resolve({ data: { data: {} } })),
+    getById: vi.fn(),
+    getSources: vi.fn(),
+  },
 }));
 
 describe('UI Components', () => {
