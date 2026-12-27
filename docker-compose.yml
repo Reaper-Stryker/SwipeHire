@@ -1,0 +1,27 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: swipehire-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-swipehire}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-swipehire_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-swipehire}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - swipehire_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U ${POSTGRES_USER:-swipehire} -d ${POSTGRES_DB:-swipehire}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  swipehire_pgdata:
+    name: swipehire_pgdata

@@ -1,7 +1,7 @@
 from typing import Generator, Optional
 
 from fastapi import HTTPException, status
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -9,6 +9,20 @@ from app.config import settings
 
 engine: Optional[Engine] = None
 SessionLocal: Optional[sessionmaker] = None
+
+
+def normalize_database_url(url: str) -> str:
+    """Normalize common PostgreSQL URL prefixes for SQLAlchemy + psycopg 3.
+
+    Supabase and some hosts provide ``postgres://`` or ``postgresql://`` URLs,
+    which should use the ``postgresql+psycopg://`` dialect with psycopg 3.
+    """
+    cleaned = url.strip()
+    if cleaned.startswith("postgres://"):
+        return cleaned.replace("postgres://", "postgresql+psycopg://", 1)
+    if cleaned.startswith("postgresql://"):
+        return cleaned.replace("postgresql://", "postgresql+psycopg://", 1)
+    return cleaned
 
 
 def init_db_engine() -> None:
@@ -21,7 +35,7 @@ def init_db_engine() -> None:
         return
 
     engine = create_engine(
-        settings.database_url,
+        normalize_database_url(settings.database_url),
         pool_pre_ping=True,
         future=True,
     )
@@ -31,6 +45,18 @@ def init_db_engine() -> None:
         bind=engine,
         future=True,
     )
+
+
+def check_database_connection() -> bool:
+    """Return True if the configured database responds to a lightweight SELECT 1."""
+    if engine is None:
+        return False
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
 
 
 init_db_engine()
