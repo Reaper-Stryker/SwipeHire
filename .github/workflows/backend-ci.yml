@@ -1,0 +1,45 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feature/**"
+  pull_request:
+    branches:
+      - main
+      - "feature/**"
+
+jobs:
+  test-and-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Verify imports and ORM metadata
+        run: |
+          python -c "from app.main import app; from app.database.base import Base; from app import models; print('Loaded tables:', sorted(Base.metadata.tables.keys()))"
+
+      - name: Run pytest
+        env:
+          APP_ENV: testing
+          DATABASE_URL: ""
+          JWT_SECRET_KEY: ci-test-secret-not-for-production
+        run: pytest -v

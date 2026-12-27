@@ -177,20 +177,80 @@ uvicorn app.main:app --reload
 
 ## 10. Database Configuration
 
-SwipeHire uses PostgreSQL via SQLAlchemy ORM and supports Supabase connection strings out of the box.
+SwipeHire uses PostgreSQL via SQLAlchemy ORM (`psycopg` v3 driver) and supports both local Docker PostgreSQL and Supabase connection strings.
 
-1. Set `DATABASE_URL` in `backend/.env`:
-   ```env
-   DATABASE_URL=postgresql+psycopg://postgres:PASSWORD@HOST:5432/postgres
-   ```
-   *(For local PostgreSQL: `postgresql+psycopg://postgres:postgres@localhost:5432/swipehire`)*
-2. Run Alembic migrations (once initial migration is generated):
-   ```bash
-   cd backend
-   alembic upgrade head
-   ```
+### Option A: Local PostgreSQL with Docker (Recommended)
+
+Start PostgreSQL from the repository root:
+
+```powershell
+# Windows PowerShell / macOS / Linux
+docker compose up -d postgres
+```
+
+Check status / stop the database:
+
+```powershell
+docker compose ps
+docker compose down          # stops container, preserves data volume
+```
+
+Set `DATABASE_URL` in `backend/.env`:
+
+```env
+DATABASE_URL=postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire
+```
+
+### Option B: Supabase or Local PostgreSQL
+
+Set `DATABASE_URL` in `backend/.env`:
+
+```env
+DATABASE_URL=postgresql+psycopg://postgres:PASSWORD@HOST:5432/postgres
+```
+
+*(Urls starting with `postgres://` or `postgresql://` are automatically normalized to `postgresql+psycopg://`.)*
+
+### Running Alembic Migrations
+
+```powershell
+# Windows PowerShell
+cd backend
+.\venv\Scripts\Activate.ps1
+alembic revision --autogenerate -m "initial schema"   # only once when creating the first migration
+alembic upgrade head
+```
+
+```bash
+# macOS / Linux
+cd backend
+source venv/bin/activate
+alembic upgrade head
+```
+
+> Frontend and backend remain runnable locally without Docker.
 
 See [docs/database_schema.md](docs/database_schema.md) for the entity model and relationships.
+
+## 10.1 Running Tests & CI
+
+- **Backend tests:**
+  ```powershell
+  # Windows PowerShell
+  cd backend; .\venv\Scripts\pytest.exe -v
+  ```
+  ```bash
+  # macOS / Linux
+  cd backend && source venv/bin/activate && pytest -v
+  ```
+- **Frontend tests & build:**
+  ```bash
+  cd frontend
+  npm test
+  npm run build
+  ```
+
+GitHub Actions workflows in `.github/workflows/` run frontend build/test and backend import/pytest checks automatically on pushes and PRs to `main` and `feature/**`.
 
 ## 11. Running the Complete Project
 

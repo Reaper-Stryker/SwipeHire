@@ -65,7 +65,74 @@ Verify:
 - `http://localhost:8000/api/v1/health` returns JSON status
 - `http://localhost:8000/docs` loads Swagger UI
 
-## 5. Features Requiring a Database Connection
+## 5. Local PostgreSQL with Docker (Optional)
+
+You can run the frontend and backend locally without Docker. When you are ready to work on database-backed features, start PostgreSQL using [docker-compose.yml](../docker-compose.yml):
+
+```powershell
+# Windows PowerShell (from repository root)
+docker compose up -d postgres
+docker compose ps
+```
+
+```bash
+# macOS / Linux (from repository root)
+docker compose up -d postgres
+docker compose ps
+```
+
+Then set `DATABASE_URL` in `backend/.env`:
+
+```env
+DATABASE_URL=postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire
+```
+
+To generate the initial migration (once, on a live DB) and apply migrations:
+
+```powershell
+# Windows PowerShell
+cd backend
+.\venv\Scripts\Activate.ps1
+alembic revision --autogenerate -m "initial schema"
+alembic upgrade head
+```
+
+```bash
+# macOS / Linux
+cd backend
+source venv/bin/activate
+alembic upgrade head
+```
+
+To stop the database while keeping data persisted in the `swipehire_pgdata` volume:
+
+```bash
+docker compose down
+```
+
+*(Use `docker compose down -v` only if you intentionally want to wipe local database data.)*
+
+## 6. Running Tests
+
+```powershell
+# Backend (Windows PowerShell)
+cd backend
+.\venv\Scripts\pytest.exe -v
+
+# Frontend (Windows PowerShell / macOS / Linux)
+cd frontend
+npm test
+npm run build
+```
+
+```bash
+# Backend (macOS / Linux)
+cd backend
+source venv/bin/activate
+pytest -v
+```
+
+## 7. Features Requiring a Database Connection
 
 The skeleton backend starts without a database connection so everyone can develop right away. The following features will require a valid `DATABASE_URL` in `backend/.env` once implemented:
 
@@ -77,6 +144,6 @@ The skeleton backend starts without a database connection so everyone can develo
 - Application tracking (`/api/v1/applications`)
 - Running Alembic migrations (`alembic upgrade head`)
 
-## 6. AI/ML Environment (Optional for Non-AI Devs)
+## 8. AI/ML Environment (Optional for Non-AI Devs)
 
 See [../ai_engine/README.md](../ai_engine/README.md) for instructions on installing AI/ML packages (`scikit-learn`, `spacy`, `pymupdf`) separately when you work on `feature/ai-matching`.

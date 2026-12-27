@@ -32,13 +32,17 @@ Follows a clean layered architecture:
 - **`database/`**: Engine, session factory, and declarative `Base`.
 - **`core/`**: Configuration helpers, JWT security helpers, and standard API response/error helpers.
 
-### 3. `ai_engine/`
-- Intentionally decoupled from FastAPI so AI/ML developers can iterate and test independently.
-- Exposes clear Python interfaces for:
+### 3. `ai_engine/` & Backend Integration Interface
+- Intentionally decoupled from FastAPI so AI/ML developers can iterate and test independently **without running a separate microservice**.
+- `ai_engine/interface.py` defines pure-Python dataclasses (`ResumeInput`, `JobCandidate`, `MatchResult`) and `MatchingEngineProtocol`.
+- `backend/app/services/matching_service.py` (`MatchingService`) acts as the clean in-process bridge between FastAPI routes and `ai_engine`:
+  - **Input:** `ResumeInput(user_id, resume_text, skills, preferred_roles, preferred_locations, experience_level)` and `List[JobCandidate]`
+  - **Output:** `List[Dict]` serialized from `MatchResult(job_id, match_score, matched_skills, missing_skills, explanation)` where `match_score` is normalized to `0.0–1.0`.
+- Heavy ML dependencies (`scikit-learn`, `spacy`, `PyMuPDF`) remain isolated in `ai_engine/requirements.txt`.
+- Submodules:
   - `resume_parser/` — PDF text extraction & skill extraction
   - `preprocessing/` — Job description & resume text cleaning
   - `job_matcher/` — Similarity scoring & compatibility calculation
-- Backend services will import or call these interfaces once implemented.
 
 ### 4. `docs/`
 - Single source of truth for API contracts, database schema, setup steps, and team workflow.

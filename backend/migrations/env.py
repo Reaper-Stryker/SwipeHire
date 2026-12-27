@@ -5,6 +5,7 @@ from sqlalchemy import engine_from_config, pool
 
 from app.config import settings
 from app.database.base import Base
+from app.database.session import normalize_database_url
 from app import models  # noqa: F401 — ensure all models are registered on metadata
 
 config = context.config
@@ -13,7 +14,9 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 if settings.is_database_configured:
-    config.set_main_option("sqlalchemy.url", settings.database_url)
+    # Normalize postgres:// / postgresql:// and escape '%' for ConfigParser interpolation
+    db_url = normalize_database_url(settings.database_url).replace("%", "%%")
+    config.set_main_option("sqlalchemy.url", db_url)
 
 target_metadata = Base.metadata
 

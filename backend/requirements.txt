@@ -11,8 +11,7 @@ python-multipart>=0.0.12
 # Database & Migrations
 sqlalchemy>=2.0.35
 alembic>=1.14.0
-# PostgreSQL driver (uncomment when connecting to PostgreSQL / Supabase):
-# psycopg[binary]>=3.2.0
+psycopg[binary]>=3.2.0
 
 # Authentication & Security
 PyJWT>=2.9.0
