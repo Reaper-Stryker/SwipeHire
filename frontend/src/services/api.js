@@ -1,5 +1,7 @@
 import axios from 'axios';
 
+export const TOKEN_STORAGE_KEY = 'swipehire_token';
+
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
@@ -11,10 +13,16 @@ const api = axios.create({
   },
 });
 
-// Attach JWT token when available (auth flow to be implemented later)
+let onUnauthorizedHandler = null;
+
+export function setUnauthorizedHandler(handler) {
+  onUnauthorizedHandler = handler;
+}
+
+// Attach JWT token when available
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('swipehire_token');
+    const token = localStorage.getItem(TOKEN_STORAGE_KEY);
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -23,8 +31,34 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Clear stale tokens when protected endpoints respond with 401
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    const status = error.response?.status;
+    const url = error.config?.url || '';
+    const isAuthAttempt =
+      url.includes('/auth/login') || url.includes('/auth/register');
+
+    if (status === 401 && !isAuthAttempt) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      if (typeof onUnauthorizedHandler === 'function') {
+        onUnauthorizedHandler();
+      }
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const healthService = {
   check: () => api.get('/health'),
+};
+
+export const authService = {
+  register: (payload) => api.post('/auth/register', payload),
+  login: (payload) => api.post('/auth/login', payload),
+  me: () => api.get('/users/me'),
+  updateMe: (payload) => api.put('/users/me', payload),
 };
 
 export default api;

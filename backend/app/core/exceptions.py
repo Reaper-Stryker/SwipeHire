@@ -1,4 +1,5 @@
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
@@ -23,7 +24,7 @@ def register_exception_handlers(app: FastAPI) -> None:
         return error_response(
             message="Request validation failed",
             code="VALIDATION_ERROR",
-            details=exc.errors(),
+            details=jsonable_encoder(exc.errors()),
             status_code=422,
         )
 

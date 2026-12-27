@@ -109,19 +109,31 @@ def test_root_endpoint():
 
 
 def test_validation_error_envelope():
-    # Missing required fields should trigger standard 422 JSON envelope
-    response = client.post("/api/v1/auth/register", json={})
+    from app.database.session import get_db
+
+    # Ensure validation runs cleanly even when DATABASE_URL is not configured
+    def _dummy_db():
+        yield None
+
+    app.dependency_overrides[get_db] = _dummy_db
+    try:
+        response = client.post("/api/v1/auth/register", json={})
+    finally:
+        app.dependency_overrides.clear()
+
     assert response.status_code == 422
     body = response.json()
     assert body["success"] is False
     assert body["error"]["code"] == "VALIDATION_ERROR"
 
 
-def test_placeholder_endpoints_return_501():
+def test_placeholder_and_protected_endpoints():
+    # Public placeholder route still returns 501
     assert client.get("/api/v1/jobs").status_code == 501
-    assert client.get("/api/v1/users/me").status_code == 501
-    assert client.get("/api/v1/matching/recommendations").status_code == 501
-    assert client.get("/api/v1/applications").status_code == 501
+    # User-specific routes require Bearer JWT authentication
+    assert client.get("/api/v1/users/me").status_code == 401
+    assert client.get("/api/v1/matching/recommendations").status_code == 401
+    assert client.get("/api/v1/applications").status_code == 401
 
 
 class _FakeMatcher:

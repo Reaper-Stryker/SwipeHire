@@ -1,14 +1,15 @@
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import Badge from '../components/ui/Badge';
 import Card from '../components/ui/Card';
 import PageHeader from '../components/common/PageHeader';
 import { AuthProvider } from '../context/AuthContext';
 import AppRoutes from '../routes/AppRoutes';
 
-// Avoid real network calls during unit tests
 vi.mock('../services/api', () => ({
+  TOKEN_STORAGE_KEY: 'swipehire_token',
+  setUnauthorizedHandler: vi.fn(),
   default: { get: vi.fn() },
   healthService: {
     check: vi.fn(() =>
@@ -16,6 +17,21 @@ vi.mock('../services/api', () => ({
         data: { data: { status: 'ok', database_configured: false } },
       })
     ),
+  },
+  authService: {
+    me: vi.fn(() =>
+      Promise.resolve({
+        data: {
+          data: {
+            id: 'user-1',
+            full_name: 'Alex Rivera',
+            email: 'alex@example.com',
+          },
+        },
+      })
+    ),
+    login: vi.fn(),
+    register: vi.fn(),
   },
 }));
 
@@ -38,6 +54,10 @@ describe('UI Components', () => {
 });
 
 describe('App Routing', () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   const renderRoute = (initialEntry) =>
     render(
       <MemoryRouter initialEntries={[initialEntry]}>
@@ -47,16 +67,9 @@ describe('App Routing', () => {
       </MemoryRouter>
     );
 
-  it('renders Dashboard on /dashboard', async () => {
+  it('redirects unauthenticated users from protected routes to /login', async () => {
     renderRoute('/dashboard');
-    expect(await screen.findByText('SwipeHire Dashboard')).toBeInTheDocument();
-  });
-
-  it('renders Discover Jobs on /discover', async () => {
-    renderRoute('/discover');
-    expect(
-      await screen.findByRole('heading', { name: 'Discover Jobs' })
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
   });
 
   it('renders Login page on /login', () => {
@@ -69,12 +82,28 @@ describe('App Routing', () => {
     expect(screen.getByText('Create account')).toBeInTheDocument();
   });
 
-  it('renders Profile page on /profile', async () => {
+  it('renders Dashboard on /dashboard when authenticated', async () => {
+    localStorage.setItem('swipehire_token', 'valid-test-token');
+    renderRoute('/dashboard');
+    expect(await screen.findByText('SwipeHire Dashboard')).toBeInTheDocument();
+  });
+
+  it('renders Discover Jobs on /discover when authenticated', async () => {
+    localStorage.setItem('swipehire_token', 'valid-test-token');
+    renderRoute('/discover');
+    expect(
+      await screen.findByRole('heading', { name: 'Discover Jobs' })
+    ).toBeInTheDocument();
+  });
+
+  it('renders Profile page on /profile when authenticated', async () => {
+    localStorage.setItem('swipehire_token', 'valid-test-token');
     renderRoute('/profile');
     expect(await screen.findByText('User Profile & Resume')).toBeInTheDocument();
   });
 
-  it('renders Application Tracker on /tracker', async () => {
+  it('renders Application Tracker on /tracker when authenticated', async () => {
+    localStorage.setItem('swipehire_token', 'valid-test-token');
     renderRoute('/tracker');
     expect(
       await screen.findByRole('heading', { name: 'Application Tracker' })
