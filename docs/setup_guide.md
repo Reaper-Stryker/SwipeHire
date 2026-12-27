@@ -1,0 +1,82 @@
+# SwipeHire Setup Guide
+
+Follow this guide to set up your local development environment from scratch.
+
+## 1. Prerequisites
+
+- **Git** 2.x+
+- **Node.js** 18+ (includes `npm`)
+- **Python** 3.11+ (3.11 or 3.12 recommended for `spacy`, `pymupdf`, and `scikit-learn` prebuilt wheels)
+- **VS Code** (recommended)
+- **Postman** (for testing API endpoints)
+- **PostgreSQL** local server or a **Supabase** free-tier project (needed once database features are built)
+
+## 2. Clone the Repository
+
+```bash
+git clone <YOUR_REPO_URL>
+cd SwipeHire
+```
+
+## 3. Frontend Setup
+
+```bash
+cd frontend
+Copy-Item .env.example .env    # On macOS/Linux: cp .env.example .env
+npm install
+npm run dev
+```
+
+Verify the frontend opens at `http://localhost:5173`.
+
+## 4. Backend Setup
+
+```bash
+cd backend
+python -m venv venv
+```
+
+Activate the virtual environment:
+
+```powershell
+# Windows PowerShell
+.\venv\Scripts\Activate.ps1
+```
+
+```bash
+# macOS / Linux
+source venv/bin/activate
+```
+
+Install dependencies and copy environment config:
+
+```bash
+pip install -r requirements.txt
+Copy-Item .env.example .env    # On macOS/Linux: cp .env.example .env
+```
+
+Start the development server:
+
+```bash
+uvicorn app.main:app --reload
+```
+
+Verify:
+- `http://localhost:8000/api/v1/health` returns JSON status
+- `http://localhost:8000/docs` loads Swagger UI
+
+## 5. Features Requiring a Database Connection
+
+The skeleton backend starts without a database connection so everyone can develop right away. The following features will require a valid `DATABASE_URL` in `backend/.env` once implemented:
+
+- User registration & login persistence (`/api/v1/auth/*`)
+- User profile read/write (`/api/v1/users/me`)
+- Job storage & listing (`/api/v1/jobs/*`)
+- Resume metadata storage (`/api/v1/resume/upload`)
+- Swipe history & recommendations exclusion (`/api/v1/swipes`, `/api/v1/matching/recommendations`)
+- Application tracking (`/api/v1/applications`)
+- Running Alembic migrations (`alembic upgrade head`)
+
+## 6. AI/ML Environment (Optional for Non-AI Devs)
+
+See [../ai_engine/README.md](../ai_engine/README.md) for instructions on installing AI/ML packages (`scikit-learn`, `spacy`, `pymupdf`) separately when you work on `feature/ai-matching`.

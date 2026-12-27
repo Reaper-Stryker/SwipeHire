@@ -1,0 +1,5 @@
+# AI/ML dependencies for SwipeHire (install inside ai_engine/venv)
+# Python 3.11 or 3.12 recommended for prebuilt wheel availability.
+scikit-learn>=1.5.0
+spacy>=3.7.0
+PyMuPDF>=1.24.0

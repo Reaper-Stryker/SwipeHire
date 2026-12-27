@@ -1,0 +1,22 @@
+# Core Web Framework
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+
+# Configuration & Validation
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+python-dotenv>=1.0.1
+python-multipart>=0.0.12
+
+# Database & Migrations
+sqlalchemy>=2.0.35
+alembic>=1.14.0
+# PostgreSQL driver (uncomment when connecting to PostgreSQL / Supabase):
+# psycopg[binary]>=3.2.0
+
+# Authentication & Security
+PyJWT>=2.9.0
+
+# HTTP Client & Testing
+httpx>=0.27.2
+pytest>=8.3.0
