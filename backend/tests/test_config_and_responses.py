@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ai_engine.interface import JobCandidate, MatchResult, ResumeInput
-from app.config import Settings
+from app.config import _DEV_JWT_FALLBACK, Settings
 from app.core.responses import error_response, success_response
 from app.database.session import normalize_database_url
 from app.main import app
@@ -25,16 +25,46 @@ def test_settings_cors_and_db_flag():
     assert s.is_database_configured is False
 
 
-def test_settings_rejects_insecure_jwt_in_production():
+def test_settings_production_rejects_empty_jwt_secret(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
     with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
-        Settings(app_env="production", jwt_secret_key="")
+        Settings(_env_file=None, app_env="production", jwt_secret_key="")
+
+
+def test_settings_production_rejects_dev_fallback_jwt_secret(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+    # Implicit default fallback when JWT_SECRET_KEY env var is absent
     with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
-        Settings(app_env="production")
+        Settings(_env_file=None, app_env="production")
+    # Explicit dev fallback secret
+    with pytest.raises(ValueError, match="JWT_SECRET_KEY"):
+        Settings(
+            _env_file=None,
+            app_env="production",
+            jwt_secret_key=_DEV_JWT_FALLBACK,
+        )
+
+
+def test_settings_production_accepts_strong_jwt_secret(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
     prod = Settings(
+        _env_file=None,
         app_env="production",
         jwt_secret_key="a-very-strong-random-production-secret-value-12345",
     )
     assert prod.app_env == "production"
+
+
+def test_settings_development_allows_dev_fallback_with_warning(monkeypatch):
+    monkeypatch.delenv("JWT_SECRET_KEY", raising=False)
+    monkeypatch.delenv("APP_ENV", raising=False)
+    with pytest.warns(UserWarning, match="development-only JWT_SECRET_KEY"):
+        dev = Settings(_env_file=None, app_env="development")
+    assert dev.app_env == "development"
+    assert dev.jwt_secret_key == _DEV_JWT_FALLBACK
 
 
 def test_normalize_database_url():
