@@ -61,4 +61,18 @@ export const authService = {
   updateMe: (payload) => api.put('/users/me', payload),
 };
 
+export const resumeService = {
+  upload: (file, onUploadProgress) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return api.post('/resume/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress,
+    });
+  },
+  getMe: () => api.get('/resume/me'),
+  getParsed: () => api.get('/resume/me/parsed'),
+  deleteMe: () => api.delete('/resume/me'),
+};
+
 export default api;

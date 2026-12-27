@@ -26,12 +26,20 @@ vi.mock('../services/api', () => ({
             id: 'user-1',
             full_name: 'Alex Rivera',
             email: 'alex@example.com',
+            profile: {},
           },
         },
       })
     ),
+    updateMe: vi.fn(),
     login: vi.fn(),
     register: vi.fn(),
+  },
+  resumeService: {
+    getMe: vi.fn(() => Promise.reject({ response: { status: 404 } })),
+    getParsed: vi.fn(() => Promise.reject({ response: { status: 404 } })),
+    upload: vi.fn(),
+    deleteMe: vi.fn(),
   },
 }));
 
