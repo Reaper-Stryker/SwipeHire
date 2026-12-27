@@ -87,13 +87,16 @@ Then set `DATABASE_URL` in `backend/.env`:
 DATABASE_URL=postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire
 ```
 
-To generate the initial migration (once, on a live DB) and apply migrations:
+To apply the committed initial migration (`76e7130dadc5`) and verify schema consistency:
 
 ```powershell
 # Windows PowerShell
 cd backend
 .\venv\Scripts\Activate.ps1
-alembic revision --autogenerate -m "initial schema"
+$env:DATABASE_URL = "postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
+alembic upgrade head
+alembic check
+alembic downgrade base
 alembic upgrade head
 ```
 
@@ -101,8 +104,14 @@ alembic upgrade head
 # macOS / Linux
 cd backend
 source venv/bin/activate
+export DATABASE_URL="postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
+alembic upgrade head
+alembic check
+alembic downgrade base
 alembic upgrade head
 ```
+
+> **Note:** Initial migration `76e7130dadc5_initial_schema.py` is already committed and verified against SQLite (`upgrade head`, `check`, `downgrade base`, and re-`upgrade head`). Every team member should run the commands above against a live PostgreSQL instance (Docker Compose or Supabase) rather than regenerating the initial migration.
 
 To stop the database while keeping data persisted in the `swipehire_pgdata` volume:
 
