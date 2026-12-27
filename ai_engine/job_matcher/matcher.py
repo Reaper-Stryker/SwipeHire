@@ -10,5 +10,5 @@ def match_jobs(
 ) -> List[Dict]:
     """Placeholder for ranking jobs against a user's resume and skills."""
     raise NotImplementedError(
-        "Implement job matching pipeline with scikit-learn on feature/ai-matching."
+        "Implement job matching pipeline with scikit-learn in ai_engine/job_matcher."
     )

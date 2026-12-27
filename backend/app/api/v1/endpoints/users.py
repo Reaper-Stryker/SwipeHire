@@ -9,7 +9,7 @@ router = APIRouter()
 @router.get("/me", summary="Get current user profile (placeholder)")
 def get_me():
     return error_response(
-        message="Get current user endpoint is not implemented yet (feature/backend).",
+        message="Get current user endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )
@@ -18,7 +18,7 @@ def get_me():
 @router.put("/me", summary="Update current user profile (placeholder)")
 def update_me(payload: UserProfileUpdateRequest):
     return error_response(
-        message="Update profile endpoint is not implemented yet (feature/backend).",
+        message="Update profile endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )

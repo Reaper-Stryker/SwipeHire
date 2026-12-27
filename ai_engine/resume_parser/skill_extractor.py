@@ -13,5 +13,5 @@ def extract_skills(text: str) -> List[str]:
         Normalized list of detected skills.
     """
     raise NotImplementedError(
-        "Implement skill extraction with spaCy/taxonomy on feature/ai-matching."
+        "Implement skill extraction with spaCy/taxonomy in ai_engine/resume_parser."
     )

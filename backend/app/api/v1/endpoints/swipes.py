@@ -9,7 +9,7 @@ router = APIRouter()
 @router.post("", summary="Record a swipe action (placeholder)")
 def record_swipe(payload: SwipeCreateRequest):
     return error_response(
-        message="Swipe endpoint is not implemented yet (feature/tracker).",
+        message="Swipe endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )

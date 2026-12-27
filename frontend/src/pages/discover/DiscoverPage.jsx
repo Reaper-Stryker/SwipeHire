@@ -36,8 +36,8 @@ export default function DiscoverPage() {
           <p className="text-sm text-slate-300">
             This is a static placeholder card. Swipe gestures (Framer Motion)
             and real job recommendations will be connected in{' '}
-            <code className="text-indigo-300">feature/frontend</code> and{' '}
-            <code className="text-indigo-300">feature/ai-matching</code>.
+            <code className="text-indigo-300">frontend/</code> and{' '}
+            <code className="text-indigo-300">ai_engine/</code>.
           </p>
 
           <div className="mt-6 flex items-center justify-center gap-6">

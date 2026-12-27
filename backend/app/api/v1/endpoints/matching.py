@@ -8,7 +8,7 @@ router = APIRouter()
 @router.get("/recommendations", summary="Get AI-matched jobs (placeholder)")
 def get_recommendations():
     return error_response(
-        message="Recommendations endpoint is not implemented yet (feature/ai-matching).",
+        message="Recommendations endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )

@@ -4,7 +4,9 @@ Base URL (local development): `http://localhost:8000/api/v1`
 
 Interactive OpenAPI/Swagger UI: `http://localhost:8000/docs`
 
-> **Status:** Initial contract definitions for team alignment. Endpoints currently return placeholder responses (`501 Not Implemented` or mock envelope) until implemented by the owning developer.
+> **Status:** Initial contract definitions for team alignment. Endpoints currently return `501 Not Implemented` placeholder responses until implemented by the owning developer.
+>
+> **Important:** Shared payload structures, HTTP methods, and URL paths must be agreed upon by affected team members before modifying them in a Pull Request.
 
 ## Standard Response Envelope
 

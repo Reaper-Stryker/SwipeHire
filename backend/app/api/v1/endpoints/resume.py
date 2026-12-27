@@ -8,7 +8,7 @@ router = APIRouter()
 @router.post("/upload", summary="Upload PDF resume for parsing (placeholder)")
 def upload_resume(file: UploadFile = File(...)):
     return error_response(
-        message="Resume upload endpoint is not implemented yet (feature/ai-matching).",
+        message="Resume upload endpoint is not implemented yet.",
         code="NOT_IMPLEMENTED",
         status_code=status.HTTP_501_NOT_IMPLEMENTED,
     )
