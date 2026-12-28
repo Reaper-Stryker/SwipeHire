@@ -50,7 +50,12 @@ api.interceptors.response.use(
   }
 );
 
-export const healthService = {
+export const swipeService = {
+  record: (jobId: string, action: 'like' | 'pass') =>
+    api.post('/swipes', { job_id: jobId, action }),
+  undo: (jobId: string) => api.delete(`/swipes/${jobId}`),
+  getSummary: () => api.get('/swipes/summary'),
+};
   check: () => api.get('/health'),
 };
 

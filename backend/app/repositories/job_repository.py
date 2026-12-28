@@ -7,9 +7,96 @@ from sqlalchemy import String, asc, cast, desc, exists, func, literal_column, or
 from sqlalchemy.orm import Session, selectinload
 
 from app.models.job import Job, JobSource
+from app.models.swipe_action import SwipeAction
 
 
-def _active_clause():
+def _build_swipe_filter(db: Session, user_id: uuid.UUID):
+    """Build a NOT EXISTS clause to exclude jobs the user has already swiped.
+    
+    Uses SQLAlchemy exists() with a correlated subquery for efficiency.
+    Does not load swipe history into the frontend; filtering is purely database-side.
+    """
+    from uuid import UUID
+    if not isinstance(user_id, UUID):
+        try:
+            user_id = UUID(str(user_id))
+        except (ValueError, TypeError):
+            return exists().where(False)  # no-op if invalid UUID
+    
+    return ~exists().where(
+        SwipeAction.user_id == user_id,
+        SwipeAction.job_id == Job.id,
+    )
+
+
+def list_jobs(
+    db: Session,
+    *,
+    search: Optional[str] = None,
+    location: Optional[str] = None,
+    skill: Optional[str] = None,
+    job_type: Optional[str] = None,
+    work_mode: Optional[str] = None,
+    experience_level: Optional[str] = None,
+    active_only: bool = True,
+    sort: str = "newest",
+    page: int = 1,
+    limit: int = 12,
+    user_id: Optional[uuid.UUID] = None,
+) -> Tuple[List[Job], int, int]:
+    conditions = []
+
+    if active_only:
+        conditions.extend(_active_clause())
+
+    if search and search.strip():
+        pattern = f"%{_escape_like(search.strip().lower())}%"
+        conditions.append(
+            or_(                func.lower(Job.title).like(pattern, escape="\\"),
+                func.lower(Job.company).like(pattern, escape="\\"),
+                func.lower(func.coalesce(Job.description, "")).like(pattern, escape="\\"),
+            )
+        )
+
+    if location and location.strip():
+        loc_pattern = f"%{_escape_like(location.strip().lower())}%"
+        conditions.append(
+            func.lower(func.coalesce(Job.location, "")).like(loc_pattern, escape="\\")
+        )
+
+    if job_type and job_type.strip():
+        conditions.append(func.lower(Job.job_type) == job_type.strip().lower())
+
+    if work_mode and work_mode.strip():
+        conditions.append(func.lower(Job.work_mode) == work_mode.strip().lower())
+
+    if experience_level and experience_level.strip():
+        conditions.append(
+            func.lower(Job.experience_level) == experience_level.strip().lower()
+        )
+
+    if skill and skill.strip():
+        conditions.append(_build_skill_filter(db, skill))
+
+    # Build swipe exclusion clause
+    swipe_cond = _build_swipe_filter(db, user_id) if user_id else exists().where(False)
+    if conditions:
+        stmt = select(Job).options(selectinload(Job.source))
+        if conditions:
+            stmt = stmt.where(*conditions)
+        if swipe_cond is not None:
+            stmt = stmt.where(swipe_cond)
+    else:
+        stmt = select(Job).options(selectinload(Job.source))
+        if swipe_cond is not None:
+            stmt = stmt.where(swipe_cond)
+
+    count_stmt = select(func.count(Job.id))
+    if conditions:
+        count_stmt = count_stmt.where(*conditions)
+    # Apply swipe exclusion to count as well
+    if swipe_cond is not None:
+        count_stmt = count_stmt.where(swipe_cond)
     now = datetime.now(timezone.utc)
     return (
         Job.is_active.is_(True),
