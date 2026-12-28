@@ -89,7 +89,8 @@ describe('DiscoverPage', () => {
 
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ search: 'backend', page: 1 })
+        expect.objectContaining({ search: 'backend', page: 1 }),
+        expect.anything()
       );
     });
 
@@ -98,29 +99,31 @@ describe('DiscoverPage', () => {
     });
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ work_mode: 'remote', page: 1 })
+        expect.objectContaining({ work_mode: 'remote', page: 1 }),
+        expect.anything()
       );
     });
   });
 
   it('supports pagination across pages', async () => {
     jobsService.list
-      .mockResolvedValueOnce({
-        data: {
-          data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 },
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
+      .mockResolvedValueOnce(
+        { data: { data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 } }, {}
+      )
+      .mockResolvedValueOnce(
+        {
           data: {
-            items: [{ ...sampleJob, id: 'job-2', title: 'Data Engineer' }],
-            page: 2,
-            limit: 9,
-            total: 12,
-            total_pages: 2,
+            data: {
+              items: [{ ...sampleJob, id: 'job-2', title: 'Data Engineer' }],
+              page: 2,
+              limit: 9,
+              total: 12,
+              total_pages: 2,
+            },
           },
-        },
-      });
+          {}
+        }
+      );
 
     renderDiscover();
     await screen.findByText('Software Engineering Intern');
@@ -146,14 +149,18 @@ describe('DiscoverPage', () => {
 
   it('displays API error state with retry', async () => {
     jobsService.list
-      .mockRejectedValueOnce({
-        response: { data: { message: 'Database unavailable.' } },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          data: { items: [sampleJob], page: 1, limit: 9, total: 1, total_pages: 1 },
-        },
-      });
+      .mockRejectedValueOnce(
+        { response: { data: { message: 'Database unavailable.' } } },
+        {}
+      )
+      .mockResolvedValueOnce(
+        {
+          data: {
+            data: { items: [sampleJob], page: 1, limit: 9, total: 1, total_pages: 1 },
+          },
+          {}
+        }
+      );
 
     renderDiscover();
     expect(await screen.findByText('Database unavailable.')).toBeInTheDocument();
@@ -174,7 +181,7 @@ describe('DiscoverPage', () => {
         });
       })
       .mockImplementationOnce(
-        () =>
+        (_params, config) =>
           new Promise((resolve) => {
             resolveSecond = resolve;
           })

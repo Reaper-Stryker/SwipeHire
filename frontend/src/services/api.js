@@ -51,12 +51,10 @@ api.interceptors.response.use(
 );
 
 export const swipeService = {
-  record: (jobId: string, action: 'like' | 'pass') =>
+  record: (jobId, action) =>
     api.post('/swipes', { job_id: jobId, action }),
-  undo: (jobId: string) => api.delete(`/swipes/${jobId}`),
+  undo: (jobId) => api.delete(`/swipes/${jobId}`),
   getSummary: () => api.get('/swipes/summary'),
-};
-  check: () => api.get('/health'),
 };
 
 export const authService = {

@@ -17,12 +17,14 @@ router = APIRouter()
 
 
 @router.get("/recommended", summary="Get AI-matched jobs for current user")
-def get_recommended_jobs(current_user: User = Depends(get_current_user)):
+def get_recommended_jobs(
+  current_user: User = Depends(get_current_user),
+  db: Session = Depends(get_db),
+):
   """Get AI-matched jobs personalized for the current user based on their resume and profile."""
-  from app.db.session import get_db
-  from sqlalchemy.orm import Session
-  
-  db = get_db()
+  from app.services.user import get_user_profile
+  from app.services.resume import get_parsed_resume
+  from app.repositories.job_repository import list_jobs, get_filter_options
   
   try:
     # Get user's profile and resume data
@@ -39,7 +41,7 @@ def get_recommended_jobs(current_user: User = Depends(get_current_user)):
       db,
       active_only=True,
       page=1,
-      limit=50,
+      limit=12,
       user_id=current_user.id,
     )
     
@@ -107,10 +109,10 @@ def get_recommended_jobs(current_user: User = Depends(get_current_user)):
       matched_jobs.append({
         **job_data,
         'match_score': final_score,
-        'match_category': breakdown.total_applicable_weight > 0 
-          and final_score / breakdown.total_applicable_weight * 100 >= 50 
-          ? 'Good Match' 
-          : 'Fair Match',
+        'match_category': 'Good Match'
+        if breakdown.total_applicable_weight > 0
+        and final_score / breakdown.total_applicable_weight * 100 >= 50
+        else 'Fair Match',
         'reasons': reasons,
         'breakdown': {
           'skills': {
@@ -155,7 +157,7 @@ def get_recommended_jobs(current_user: User = Depends(get_current_user)):
     
   except Exception as e:
     return error_response(
-      message=f'Error generating job recommendations: {str(e)}',
+      message='Error generating job recommendations',
       code='MATCHING_ERROR',
       status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
