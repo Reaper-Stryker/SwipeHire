@@ -4,7 +4,9 @@ Base URL (local development): `http://localhost:8000/api/v1`
 
 Interactive OpenAPI/Swagger UI: `http://localhost:8000/docs`
 
-> **Status:** Auth, Profile, Resume, and Jobs (`GET /jobs`, `GET /jobs/filters`, `GET /jobs/sources`, `POST /jobs/import`, `GET /jobs/{job_id}`) are implemented. `matching/recommendations`, `swipes`, and `applications` enforce JWT authentication and return `501 Not Implemented` until their milestones are built.
+> **Status:** Auth, Profile, Resume (PyMuPDF + rule-based extraction; `extraction_method: "rule_based"`, `is_ai_extracted: false`), and Jobs (`GET /jobs`, `GET /jobs/filters`, `GET /jobs/sources`, admin-only `GET /jobs/sources/diagnostics`, admin-only `POST /jobs/import`, `GET /jobs/{job_id}`) are implemented. `matching/recommendations`, `swipes`, and `applications` enforce JWT authentication and return `501 Not Implemented` until their milestones are built.
+>
+> **Note on source diagnostics:** `GET /api/v1/jobs/sources` omits raw exception messages (`last_sync_error`). Use admin-only `GET /api/v1/jobs/sources/diagnostics` for internal sync errors.
 >
 > **Important:** Shared payload structures, HTTP methods, and URL paths must be agreed upon by affected team members before modifying them in a Pull Request.
 

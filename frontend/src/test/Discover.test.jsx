@@ -89,7 +89,8 @@ describe('DiscoverPage', () => {
 
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ search: 'backend', page: 1 })
+        expect.objectContaining({ search: 'backend', page: 1 }),
+        expect.anything()
       );
     });
 
@@ -98,29 +99,31 @@ describe('DiscoverPage', () => {
     });
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ work_mode: 'remote', page: 1 })
+        expect.objectContaining({ work_mode: 'remote', page: 1 }),
+        expect.anything()
       );
     });
   });
 
   it('supports pagination across pages', async () => {
     jobsService.list
-      .mockResolvedValueOnce({
-        data: {
-          data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 },
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
+      .mockResolvedValueOnce(
+        { data: { data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 } }, {}
+      )
+      .mockResolvedValueOnce(
+        {
           data: {
-            items: [{ ...sampleJob, id: 'job-2', title: 'Data Engineer' }],
-            page: 2,
-            limit: 9,
-            total: 12,
-            total_pages: 2,
+            data: {
+              items: [{ ...sampleJob, id: 'job-2', title: 'Data Engineer' }],
+              page: 2,
+              limit: 9,
+              total: 12,
+              total_pages: 2,
+            },
           },
-        },
-      });
+          {}
+        }
+      );
 
     renderDiscover();
     await screen.findByText('Software Engineering Intern');
@@ -145,12 +148,85 @@ describe('DiscoverPage', () => {
   });
 
   it('displays API error state with retry', async () => {
-    jobsService.list.mockRejectedValueOnce({
-      response: { data: { message: 'Database unavailable.' } },
-    });
+    jobsService.list
+      .mockRejectedValueOnce(
+        { response: { data: { message: 'Database unavailable.' } } },
+        {}
+      )
+      .mockResolvedValueOnce(
+        {
+          data: {
+            data: { items: [sampleJob], page: 1, limit: 9, total: 1, total_pages: 1 },
+          },
+          {}
+        }
+      );
 
     renderDiscover();
     expect(await screen.findByText('Database unavailable.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Retry/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Retry/i }));
+    expect(await screen.findByText('Software Engineering Intern')).toBeInTheDocument();
+  });
+
+  it('ignores stale responses and aborts superseded requests on rapid filter changes', async () => {
+    let resolveFirst;
+    let firstSignal;
+    let resolveSecond;
+
+    jobsService.list
+      .mockImplementationOnce((_params, config) => {
+        firstSignal = config?.signal;
+        return new Promise((resolve) => {
+          resolveFirst = resolve;
+        });
+      })
+      .mockImplementationOnce(
+        (_params, config) =>
+          new Promise((resolve) => {
+            resolveSecond = resolve;
+          })
+      );
+
+    renderDiscover();
+    // Rapidly change work mode filter before the first request completes
+    fireEvent.change(screen.getByLabelText('Work mode filter'), {
+      target: { value: 'remote' },
+    });
+
+    await waitFor(() => {
+      expect(jobsService.list).toHaveBeenCalledTimes(2);
+    });
+    expect(firstSignal?.aborted).toBe(true);
+
+    // Resolve the newer request first
+    resolveSecond({
+      data: {
+        data: {
+          items: [{ ...sampleJob, id: 'latest', title: 'Latest Remote Role' }],
+          page: 1,
+          limit: 9,
+          total: 1,
+          total_pages: 1,
+        },
+      },
+    });
+    expect(await screen.findByText('Latest Remote Role')).toBeInTheDocument();
+
+    // Now resolve the older stale request — UI must NOT revert
+    resolveFirst({
+      data: {
+        data: {
+          items: [{ ...sampleJob, id: 'stale', title: 'Stale Old Role' }],
+          page: 1,
+          limit: 9,
+          total: 1,
+          total_pages: 1,
+        },
+      },
+    });
+    await waitFor(() => {
+      expect(screen.queryByText('Stale Old Role')).not.toBeInTheDocument();
+    });
+    expect(screen.getByText('Latest Remote Role')).toBeInTheDocument();
   });
 });

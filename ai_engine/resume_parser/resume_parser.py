@@ -247,8 +247,9 @@ def parse_resume_text(text: str) -> Dict:
     years_info = _estimate_years_of_experience(text, experience_lines)
 
     return {
-        "is_ai_extracted": True,
-        "extraction_method": "rule_based_pymupdf",
+        "is_ai_extracted": False,
+        "extraction_method": "rule_based",
+        "parser_engine": "pymupdf_rule_based",
         "skills": skills,
         "education": education,
         "work_experience": work_experience,

@@ -155,7 +155,46 @@ source venv/bin/activate
 pytest -v
 ```
 
-## 7. Features Requiring a Database Connection
+## 7. Promoting an Administrator Account (Safe Bootstrap)
+
+Public registration never grants administrator privileges. To promote an existing registered user to admin (needed for `POST /api/v1/jobs/import` and `GET /api/v1/jobs/sources/diagnostics`):
+
+```powershell
+# Windows PowerShell
+cd backend
+.\venv\Scripts\Activate.ps1
+python -m app.cli promote-admin user@example.com
+```
+
+```bash
+# macOS / Linux
+cd backend
+source venv/bin/activate
+python -m app.cli promote-admin user@example.com
+```
+
+The command is idempotent and fails clearly if the user does not exist.
+
+## 8. Running PostgreSQL Integration Tests (Opt-In)
+
+Unit tests run against temporary SQLite databases so they do not require Docker. To run the PostgreSQL integration suite against a **disposable** PostgreSQL database:
+
+```powershell
+# Windows PowerShell
+cd backend
+.\venv\Scripts\Activate.ps1
+$env:TEST_DATABASE_URL = "postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire"
+pytest tests/test_postgres_integration.py -v
+```
+
+```bash
+# macOS / Linux
+cd backend
+source venv/bin/activate
+TEST_DATABASE_URL="postgresql+psycopg://swipehire:swipehire_dev_password@localhost:5432/swipehire" pytest tests/test_postgres_integration.py -v
+```
+
+## 9. Features Requiring a Database Connection
 
 The skeleton backend starts without a database connection so everyone can develop right away. The following features will require a valid `DATABASE_URL` in `backend/.env` once implemented:
 

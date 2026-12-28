@@ -76,11 +76,14 @@ def _remove_file_safely(storage_path: str) -> None:
 
 
 def serialize_resume(resume: Resume) -> Dict:
+    parsed_data = resume.parsed_data or {}
     return {
         "id": str(resume.id),
         "file_name": resume.file_name,
         "file_size_bytes": resume.file_size_bytes,
         "parsed_skills": resume.parsed_skills or [],
+        "extraction_method": parsed_data.get("extraction_method", "rule_based"),
+        "is_ai_extracted": bool(parsed_data.get("is_ai_extracted", False)),
         "is_primary": resume.is_primary,
         "uploaded_at": resume.uploaded_at.isoformat() if resume.uploaded_at else None,
         "has_extracted_text": bool(resume.extracted_text),
@@ -93,7 +96,8 @@ def serialize_parsed_resume(resume: Resume) -> Dict:
         "id": str(resume.id),
         "file_name": resume.file_name,
         "uploaded_at": resume.uploaded_at.isoformat() if resume.uploaded_at else None,
-        "is_ai_extracted": True,
+        "extraction_method": parsed_data.get("extraction_method", "rule_based"),
+        "is_ai_extracted": bool(parsed_data.get("is_ai_extracted", False)),
         "parsed_data": parsed_data,
         "extracted_text": resume.extracted_text or "",
     }
@@ -157,9 +161,8 @@ async def upload_and_parse_resume(
     storage_path = _resolve_safe_storage_path(upload_root, server_filename)
     display_name = _sanitize_display_filename(original_name)
 
-    storage_path.write_bytes(content)
-
     try:
+        storage_path.write_bytes(content)
         new_resume, old_paths = resume_repository.create_or_replace_primary(
             db,
             user_id=user_id,
@@ -171,9 +174,11 @@ async def upload_and_parse_resume(
             parsed_data=parsed_data,
         )
     except Exception:
-        storage_path.unlink(missing_ok=True)
+        db.rollback()
+        _remove_file_safely(str(storage_path))
         raise
 
+    # Only delete previous files AFTER the DB replacement commit succeeded
     for old_path in old_paths:
         if old_path != str(storage_path):
             _remove_file_safely(old_path)
@@ -181,7 +186,6 @@ async def upload_and_parse_resume(
     return {
         **serialize_resume(new_resume),
         "parsed_data": parsed_data,
-        "is_ai_extracted": True,
     }
 
 
