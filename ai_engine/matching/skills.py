@@ -9,7 +9,7 @@ Handles common skill variations such as:
 """
 
 import re
-from typing import Set, List, Optional
+from typing import Set, List, Optional, Tuple
 
 
 # Common skill alias mappings (canonical form -> list of aliases)
