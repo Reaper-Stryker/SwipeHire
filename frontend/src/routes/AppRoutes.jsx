@@ -7,6 +7,7 @@ import DashboardPage from '../pages/dashboard/DashboardPage';
 import DiscoverPage from '../pages/discover/DiscoverPage';
 import ProfilePage from '../pages/profile/ProfilePage';
 import TrackerPage from '../pages/tracker/TrackerPage';
+import SwipeJobs from '../pages/swipe_jobs';
 import { ROUTES } from '../utils/constants';
 
 export default function AppRoutes() {
@@ -25,6 +26,7 @@ export default function AppRoutes() {
         <Route path="/" element={<Navigate to={ROUTES.DASHBOARD} replace />} />
         <Route path={ROUTES.DASHBOARD} element={<DashboardPage />} />
         <Route path={ROUTES.DISCOVER} element={<DiscoverPage />} />
+        <Route path={ROUTES.SWIPE} element={<SwipeJobs />} />
         <Route path={ROUTES.PROFILE} element={<ProfilePage />} />
         <Route path={ROUTES.TRACKER} element={<TrackerPage />} />
       </Route>

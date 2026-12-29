@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DiscoverPage from '../pages/discover/DiscoverPage';
-import { jobsService } from '../services/api';
+import { applicationsService, jobsService } from '../services/api';
 
 vi.mock('../services/api', () => ({
   jobsService: {
@@ -11,6 +11,7 @@ vi.mock('../services/api', () => ({
     getById: vi.fn(),
     getSources: vi.fn(),
   },
+  applicationsService: { create: vi.fn() },
 }));
 
 const sampleFilters = {
@@ -46,6 +47,7 @@ describe('DiscoverPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     jobsService.getFilters.mockResolvedValue({ data: { data: sampleFilters } });
+    applicationsService.create.mockResolvedValue({ data: { data: {} } });
   });
 
   it('displays loading state and then renders jobs', async () => {
@@ -89,8 +91,8 @@ describe('DiscoverPage', () => {
 
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ search: 'backend', page: 1 }),
-        expect.anything()
+        { search: 'backend', page: 1, limit: 9, sort: 'newest' },
+        { signal: expect.any(AbortSignal) }
       );
     });
 
@@ -99,8 +101,8 @@ describe('DiscoverPage', () => {
     });
     await waitFor(() => {
       expect(jobsService.list).toHaveBeenCalledWith(
-        expect.objectContaining({ work_mode: 'remote', page: 1 }),
-        expect.anything()
+        { search: 'backend', work_mode: 'remote', page: 1, limit: 9, sort: 'newest' },
+        { signal: expect.any(AbortSignal) }
       );
     });
   });
@@ -108,7 +110,7 @@ describe('DiscoverPage', () => {
   it('supports pagination across pages', async () => {
     jobsService.list
       .mockResolvedValueOnce(
-        { data: { data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 } }, {}
+        { data: { data: { items: [sampleJob], page: 1, limit: 9, total: 12, total_pages: 2 } } }
       )
       .mockResolvedValueOnce(
         {
@@ -120,8 +122,7 @@ describe('DiscoverPage', () => {
               total: 12,
               total_pages: 2,
             },
-          },
-          {}
+          }
         }
       );
 
@@ -132,8 +133,22 @@ describe('DiscoverPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Next/i }));
     expect(await screen.findByText('Data Engineer')).toBeInTheDocument();
     expect(jobsService.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ page: 2 })
+      { page: 2, limit: 9, sort: 'newest' },
+      { signal: expect.any(AbortSignal) }
     );
+  });
+
+  it('saves a job to the authenticated application tracker', async () => {
+    jobsService.list.mockResolvedValue({
+      data: { data: { items: [sampleJob], page: 1, limit: 9, total: 1, total_pages: 1 } },
+    });
+    renderDiscover();
+    await screen.findByText('Software Engineering Intern');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(applicationsService.create).toHaveBeenCalledWith({
+      job_id: 'job-1', status: 'saved',
+    }));
+    expect(await screen.findByRole('button', { name: 'Saved' })).toBeDisabled();
   });
 
   it('renders empty state when no jobs match', async () => {
@@ -149,16 +164,12 @@ describe('DiscoverPage', () => {
 
   it('displays API error state with retry', async () => {
     jobsService.list
-      .mockRejectedValueOnce(
-        { response: { data: { message: 'Database unavailable.' } } },
-        {}
-      )
+      .mockRejectedValueOnce({ response: { data: { message: 'Database unavailable.' } } })
       .mockResolvedValueOnce(
         {
           data: {
             data: { items: [sampleJob], page: 1, limit: 9, total: 1, total_pages: 1 },
-          },
-          {}
+          }
         }
       );
 
@@ -189,6 +200,11 @@ describe('DiscoverPage', () => {
 
     renderDiscover();
     // Rapidly change work mode filter before the first request completes
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Work mode filter').querySelector('option[value="remote"]')
+      ).toBeTruthy();
+    });
     fireEvent.change(screen.getByLabelText('Work mode filter'), {
       target: { value: 'remote' },
     });

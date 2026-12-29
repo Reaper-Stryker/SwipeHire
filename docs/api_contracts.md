@@ -4,7 +4,7 @@ Base URL (local development): `http://localhost:8000/api/v1`
 
 Interactive OpenAPI/Swagger UI: `http://localhost:8000/docs`
 
-> **Status:** Auth, Profile, Resume (PyMuPDF + rule-based extraction; `extraction_method: "rule_based"`, `is_ai_extracted: false`), and Jobs (`GET /jobs`, `GET /jobs/filters`, `GET /jobs/sources`, admin-only `GET /jobs/sources/diagnostics`, admin-only `POST /jobs/import`, `GET /jobs/{job_id}`) are implemented. `matching/recommendations`, `swipes`, and `applications` enforce JWT authentication and return `501 Not Implemented` until their milestones are built.
+> **Status:** Auth, Profile, Resume (PyMuPDF + rule-based extraction; `extraction_method: "rule_based"`, `is_ai_extracted: false`), and Jobs (`GET /jobs`, `GET /jobs/filters`, `GET /jobs/sources`, admin-only `GET /jobs/sources/diagnostics`, admin-only `POST /jobs/import`, `GET /jobs/{job_id}`) are implemented. Matching, swipes and applications require a bearer token.
 >
 > **Note on source diagnostics:** `GET /api/v1/jobs/sources` omits raw exception messages (`last_sync_error`). Use admin-only `GET /api/v1/jobs/sources/diagnostics` for internal sync errors.
 >
@@ -269,84 +269,20 @@ Authorization: Bearer <access_token>
 
 ---
 
-### 8. Get Recommended Jobs
-- **Method:** `GET`
-- **URL:** `/api/v1/matching/recommendations`
-- **Auth Required:** Yes (`Bearer JWT`)
-- **Purpose:** Return ranked job recommendations tailored to the user's resume and profile preferences, excluding already-swiped jobs.
-- **Expected Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "message": "Recommendations fetched successfully",
-  "data": [
-    {
-      "job_id": "uuid",
-      "title": "Junior Backend Developer",
-      "company": "Nova Tech",
-      "location": "Remote",
-      "match_score": 0.87,
-      "matched_skills": ["Python", "FastAPI", "PostgreSQL"],
-      "missing_skills": ["Docker"],
-      "apply_url": "https://example.com/jobs/456"
-    }
-  ]
-}
-```
+### 8. Recommendations
 
----
+`GET /api/v1/matching/recommended?page=1&limit=12` accepts a positive page and a limit of 1–50. The existing `/matching/recommendations` alias returns the same result. The response envelope contains `data.items`, `page`, `limit`, `total` and `total_pages`. Each item includes the job fields, `match_score` on a 0–100 scale, `match_category`, `reasons` and a `breakdown` with per-criterion availability, points and applicable weight.
 
-### 9. Record Swipe Action
-- **Method:** `POST`
-- **URL:** `/api/v1/swipes`
-- **Auth Required:** Yes (`Bearer JWT`)
-- **Purpose:** Record a user's swipe decision (`right` = interested, `left` = reject) on a job. A `right` swipe can automatically create a `saved` application record.
-- **Expected Request Body:**
-```json
-{
-  "job_id": "uuid",
-  "direction": "right"
-}
-```
-- **Expected Response (`201 Created`):**
-```json
-{
-  "success": true,
-  "message": "Swipe recorded",
-  "data": {
-    "id": "uuid",
-    "job_id": "uuid",
-    "direction": "right",
-    "application_id": "uuid",
-    "created_at": "2026-12-27T10:05:00Z"
-  }
-}
-```
+Only active, unexpired jobs without a swipe from the current user are ranked. Skills, experience, preferred roles and location contribute up to 45, 20, 15 and 10 points respectively. Education can contribute 10 points when requirements exist. The current jobs schema has no education requirement field. The score divides earned points by the available weight once. With no evidence the API returns zero and the category `Not scored`.
 
----
+### 9. Swipes
 
-### 10. List Applications
-- **Method:** `GET`
-- **URL:** `/api/v1/applications`
-- **Auth Required:** Yes (`Bearer JWT`)
-- **Purpose:** Retrieve the authenticated user's tracked job applications (optionally filtered by `status`).
-- **Expected Response (`200 OK`):**
-```json
-{
-  "success": true,
-  "message": "Applications fetched successfully",
-  "data": [
-    {
-      "id": "uuid",
-      "job_id": "uuid",
-      "job_title": "Junior Backend Developer",
-      "company": "Nova Tech",
-      "status": "saved",
-      "match_score": 0.87,
-      "apply_url": "https://example.com/jobs/456",
-      "notes": "",
-      "updated_at": "2026-12-27T10:05:00Z"
-    }
-  ]
-}
-```
+`POST /api/v1/swipes` accepts `{"job_id":"uuid","direction":"right"}` for a like or `left` for a pass. The 201 response includes `data.swipe_id`, `job_id` and `direction`. Repeating a decision preserves the record. Changing direction updates it and moves it to the end of history. Saving an application is a separate action.
+
+`GET /api/v1/swipes` returns `data.items` in chronological order. `GET /api/v1/swipes/summary` returns `like_count`, `pass_count` and `total_count`. `DELETE /api/v1/swipes/{job_id}` undoes the caller’s decision. An absent decision returns null identifiers and direction.
+
+### 10. Applications
+
+`POST /api/v1/applications` accepts a job UUID in `job_id`, optional `notes` and optional `status` defaulting to `saved`. A duplicate returns 409. Both creation endpoints return 404 for a missing job and 422 for an inactive or expired job.
+
+`GET /api/v1/applications` returns `data.items`, `status_counts` and `total`. Each item includes the application ID, nested job, status, notes, timestamps and the score calculated when saved, if available. `PATCH /api/v1/applications/{application_id}` accepts a status, notes or both. Valid statuses are `saved`, `applied`, `interviewing`, `offer` and `rejected`. Notes support up to 5,000 characters and null clears them. A missing or foreign application returns 404.

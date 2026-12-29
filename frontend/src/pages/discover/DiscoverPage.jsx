@@ -13,7 +13,7 @@ import {
 import PageHeader from '../../components/common/PageHeader';
 import Badge from '../../components/ui/Badge';
 import Card from '../../components/ui/Card';
-import { jobsService } from '../../services/api';
+import { applicationsService, jobsService } from '../../services/api';
 
 const EMPTY_FILTERS = {
   locations: [],
@@ -47,6 +47,8 @@ export default function DiscoverPage() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [total, setTotal] = useState(0);
+  const [savedJobIds, setSavedJobIds] = useState([]);
+  const [saveError, setSaveError] = useState('');
 
   const jobsRequestIdRef = useRef(0);
   const jobsAbortControllerRef = useRef(null);
@@ -168,6 +170,16 @@ export default function DiscoverPage() {
     setPage(1);
   };
 
+  const saveJob = async (jobId) => {
+    setSaveError('');
+    try {
+      await applicationsService.create({ job_id: jobId, status: 'saved' });
+      setSavedJobIds((ids) => [...new Set([...ids, jobId])]);
+    } catch (err) {
+      setSaveError(err.response?.data?.message || err.response?.data?.detail || 'Could not save this job.');
+    }
+  };
+
   const hasActiveFilters = Boolean(
     search || location || jobType || workMode || experienceLevel || skill
   );
@@ -181,6 +193,7 @@ export default function DiscoverPage() {
       />
 
       {/* Search & Filters */}
+      {saveError && <p role="alert" className="mb-4 text-sm text-rose-300">{saveError}</p>}
       <Card className="mb-6">
         <form onSubmit={handleSearchSubmit} className="mb-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
@@ -424,6 +437,14 @@ export default function DiscoverPage() {
                       Apply
                       <ExternalLink className="h-3 w-3" />
                     </a>
+                    <button
+                      type="button"
+                      disabled={savedJobIds.includes(job.id)}
+                      onClick={() => saveJob(job.id)}
+                      className="inline-flex shrink-0 items-center rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 disabled:cursor-default disabled:opacity-60"
+                    >
+                      {savedJobIds.includes(job.id) ? 'Saved' : 'Save'}
+                    </button>
                   </div>
                 </div>
               </Card>

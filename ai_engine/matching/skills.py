@@ -14,9 +14,9 @@ from typing import Set, List, Optional
 
 # Common skill alias mappings (canonical form -> list of aliases)
 SKILL_ALIASES: dict[str, list[str]] = {
-    "javascript": ["javascript", "js", "node", "node.js"],
+    "javascript": ["javascript", "js"],
     "postgresql": ["postgresql", "postgres", "psql"],
-    "nodejs": ["nodejs", "node.js", "node js"],
+    "nodejs": ["nodejs", "node", "node.js", "node js"],
     "typescript": ["typescript", "ts"],
     "react": ["react", "reactjs"],
     "python": ["python", "py"],
@@ -60,7 +60,7 @@ def normalize_skills_list(skills: List[str]) -> Set[str]:
     Returns:
         Set of normalized canonical skill names
     """
-    return {normalize_skill(s) for s in skills if s}
+    return {normalize_skill(s) for s in skills if s and s.strip()}
 
 
 def match_skills_user_vs_job(
@@ -76,24 +76,15 @@ def match_skills_user_vs_job(
     Returns:
         Tuple of (matched_skills, missing_skills, match_percentage)
     """
-    if not job_required_skills:
-        return [], [], 0.0
-    
     user_normalized = normalize_skills_list(user_skills)
-    job_normalized = normalize_skills_list(job_required_skills)
-    
-    # Find matched skills (in both user and job requirements)
-    matched = user_normalized & job_normalized
-    matched_list = sorted(list(matched))
-    
-    # Find missing skills (in job requirements but not in user skills)
-    missing = job_normalized - user_normalized
-    missing_list = sorted(list(missing))
-    
-    # Match percentage: matched / total required
-    match_percentage = len(matched) / len(job_normalized)
-    
-    return matched_list, missing_list, match_percentage
+    labels = {}
+    for skill in job_required_skills:
+        if skill and skill.strip():
+            labels.setdefault(normalize_skill(skill), skill.strip())
+
+    matched = [labels[key] for key in sorted(labels) if key in user_normalized]
+    missing = [labels[key] for key in sorted(labels) if key not in user_normalized]
+    return matched, missing, len(matched) / len(labels) if labels else 0.0
 
 
 def expand_aliases_for_filtering(skills: List[str]) -> List[str]:

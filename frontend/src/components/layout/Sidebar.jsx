@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   Flame,
+  Heart,
   KanbanSquare,
   User,
   LogIn,
@@ -13,6 +14,7 @@ import { ROUTES, cn } from '../../utils/constants';
 const primaryNav = [
   { to: ROUTES.DASHBOARD, label: 'Dashboard', icon: LayoutDashboard },
   { to: ROUTES.DISCOVER, label: 'Discover Jobs', icon: Flame },
+  { to: ROUTES.SWIPE, label: 'Swipe Jobs', icon: Heart },
   { to: ROUTES.TRACKER, label: 'Application Tracker', icon: KanbanSquare },
   { to: ROUTES.PROFILE, label: 'Profile & Resume', icon: User },
 ];
