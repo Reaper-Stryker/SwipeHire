@@ -51,6 +51,13 @@ vi.mock('../services/api', () => ({
     getById: vi.fn(),
     getSources: vi.fn(),
   },
+  applicationsService: {
+    list: vi.fn(() => Promise.resolve({ data: { data: { items: [], status_counts: {}, total: 0 } } })),
+    create: vi.fn(),
+    update: vi.fn(),
+  },
+  matchingService: { recommended: vi.fn() },
+  swipeService: { record: vi.fn(), undo: vi.fn(), getSummary: vi.fn(), list: vi.fn() },
 }));
 
 describe('UI Components', () => {

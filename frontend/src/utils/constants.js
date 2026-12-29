@@ -5,6 +5,7 @@ export const ROUTES = {
   REGISTER: '/register',
   DASHBOARD: '/dashboard',
   DISCOVER: '/discover',
+  SWIPE: '/swipe',
   PROFILE: '/profile',
   TRACKER: '/tracker',
 };

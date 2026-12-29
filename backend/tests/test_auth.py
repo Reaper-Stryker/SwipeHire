@@ -241,21 +241,21 @@ def test_protected_placeholder_endpoints_enforce_auth(auth_client):
         == 401
     )
 
-    # Authenticated -> passes auth, hits 501 placeholder
+    # Authenticated recommendation route is implemented and returns a valid empty feed.
     token = _register(client, email="authed@example.com").json()["data"]["access_token"]
     headers = {"Authorization": f"Bearer {token}"}
     assert (
         client.get("/api/v1/matching/recommendations", headers=headers).status_code
-        == 501
+        == 200
     )
-    assert client.get("/api/v1/applications", headers=headers).status_code == 501
+    assert client.get("/api/v1/applications", headers=headers).status_code == 200
     assert (
         client.post(
             "/api/v1/swipes",
             headers=headers,
             json={"job_id": str(uuid.uuid4()), "direction": "right"},
         ).status_code
-        == 501
+        == 404
     )
     assert (
         client.post(

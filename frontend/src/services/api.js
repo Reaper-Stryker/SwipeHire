@@ -51,10 +51,27 @@ api.interceptors.response.use(
 );
 
 export const swipeService = {
-  record: (jobId, action) =>
-    api.post('/swipes', { job_id: jobId, action }),
+  list: () => api.get('/swipes'),
+  record: (jobId, direction) =>
+    api.post('/swipes', { job_id: jobId, direction }),
   undo: (jobId) => api.delete(`/swipes/${jobId}`),
   getSummary: () => api.get('/swipes/summary'),
+};
+
+export const matchingService = {
+  recommended: (params = {}, config = {}) =>
+    api.get('/matching/recommended', { params, ...config }),
+};
+
+export const applicationsService = {
+  list: (config = {}) => api.get('/applications', config),
+  create: (payload) => api.post('/applications', payload),
+  update: (applicationId, payload) =>
+    api.patch(`/applications/${applicationId}`, payload),
+};
+
+export const healthService = {
+  check: () => api.get('/health'),
 };
 
 export const authService = {

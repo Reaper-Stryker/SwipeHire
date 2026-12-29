@@ -28,7 +28,6 @@ from ai_engine.matching.scoring import (
     compute_location_score,
     compute_education_score,
     calculate_final_score,
-    match_skills_user_vs_job,
 )
 
 
@@ -149,24 +148,24 @@ class TestExperienceMatching:
     """Test experience compatibility scoring."""
 
     def test_no_job_requirement(self):
-        """Job with no experience level: full score."""
+        """Missing job level excludes experience."""
         result = compute_experience_score(
             user_years=5,
             resume_years=None,
             job_experience_level=None,
         )
-        assert result.score == 20
-        assert result.available
+        assert result.score == 0
+        assert not result.available
 
     def test_internship_no_experience(self):
-        """Internship with no user experience: full score (students can apply)."""
+        """Unknown experience excludes the criterion."""
         result = compute_experience_score(
             user_years=None,
             resume_years=None,
             job_experience_level="internship",
         )
-        assert result.score == 20
-        assert result.available
+        assert result.score == 0
+        assert not result.available
 
     def test_junior_with_experience(self):
         """User with 2 years applying for junior role."""
@@ -188,14 +187,14 @@ class TestExperienceMatching:
         assert result.score == 0
 
     def test_fresher_with_no_requirement(self):
-        """No job requirement: full score."""
+        """Missing job level excludes experience."""
         result = compute_experience_score(
             user_years=None,
             resume_years=None,
             job_experience_level=None,
         )
-        assert result.score == 20
-        assert result.available
+        assert result.score == 0
+        assert not result.available
 
 
 class TestRoleMatching:
@@ -218,33 +217,38 @@ class TestRoleMatching:
             job_title="Software Engineer",
             job_description=None,
         )
-        assert result.available == True
+        assert not result.available
         assert result.score == 0
         assert result.matched == False
 
     def test_general_job_title(self):
         """General job title with no specific preferred role match."""
         result = compute_role_score(
-            preferred_roles["Data Scientist"],
+            preferred_roles=["Data Scientist"],
             job_title="Web Developer",
             job_description=None,
         )
-        # Web Developer is a general keyword, should give partial
-        assert result.score >= 0
+        # A generic title does not establish a preferred role match.
+        assert result.score == 0
 
 
 class TestLocationMatching:
     """Test location/work mode compatibility."""
 
     def test_remote_job(self):
-        """Remote job with no preferred locations: full score."""
+        """Remote job with no preferred locations has no location evidence."""
         result = compute_location_score(
             preferred_locations=[],
             job_location=None,
             job_work_mode="remote",
         )
-        assert result.score == 10
+        assert result.score == 0
+        assert not result.available
+
+    def test_remote_only_does_not_match_onsite(self):
+        result = compute_location_score(["Remote"], "Boston", "onsite")
         assert result.available
+        assert result.score == 0
 
     def test_exact_location_match(self):
         """Exact city match."""
@@ -269,14 +273,14 @@ class TestEducationMatching:
     """Test education compatibility."""
 
     def test_no_job_requirements(self):
-        """Job with no education requirements: full score."""
+        """No education requirement excludes education."""
         result = compute_education_score(
             resume_education=[],
             user_education=None,
             job_education_requirements=None,
         )
-        assert result.score == 10
-        assert result.available
+        assert result.score == 0
+        assert not result.available
 
     def test_match_found(self):
         """Education match found."""
@@ -288,13 +292,18 @@ class TestEducationMatching:
         assert result.score == 10
         assert result.available
 
-    def test_no_match_partial(self):
-        """No match but requirements exist: partial score."""
+    def test_no_match(self):
+        """Unrelated education earns no points."""
         result = compute_education_score(
             resume_education=[{"degree": "Art History"}],
             user_education=None,
             job_education_requirements=["Computer Science"],
         )
+        assert result.score == 0
+        assert result.available
+
+    def test_partial_education(self):
+        result = compute_education_score([], ["Computer Science"], ["Computer Science", "Math"])
         assert result.score == 5
         assert result.available
 
@@ -341,21 +350,12 @@ class TestWeightedScoring:
 
     def test_boundary_scores(self):
         """Test score boundaries."""
-        # Excellent (>=80)
-        s, c = calculate_final_score(85, 15, 10, 8, 10)
-        assert c == "Excellent Match" or s >= 80
-        
-        # Good (>=60)
-        s, c = calculate_final_score(65, 10, 8, 5, 5)
-        assert 60 <= s < 80
-        
-        # Fair (>=40)
-        s, c = calculate_final_score(45, 8, 5, 5, 5)
-        assert 40 <= s < 60
-        
-        # Poor (<40)
-        s, c = calculate_final_score(20, 3, 2, 2, 2)
-        assert s < 40
+        for points, category in [(80, "Excellent Match"), (79, "Good Match"),
+                                 (60, "Good Match"), (59, "Fair Match"),
+                                 (40, "Fair Match"), (39, "Poor Match")]:
+            score, label = calculate_final_score(points - 35, 20, 15, 0, 0)
+            assert score == points
+            assert label == category
 
 
 class TestReasonsGeneration:
@@ -410,7 +410,7 @@ class TestEdgeCases:
         """User with no skills applying for job with requirements."""
         matched, missing, percentage = match_skills_user_vs_job(
             user_skills=[],
-            job_skills=["Python", "React"]
+            job_required_skills=["Python", "React"]
         )
         assert percentage == 0.0
         assert len(missing) == 2
@@ -419,7 +419,7 @@ class TestEdgeCases:
         """Job with no requirements."""
         matched, missing, percentage = match_skills_user_vs_job(
             user_skills=["Python"],
-            job_skills=[]
+            job_required_skills=[]
         )
         assert percentage == 0.0
         assert matched == []
